@@ -1,5 +1,6 @@
 import { cn } from '../../lib/cn'
 import { userService } from '../../services'
+import { usePresenciaStore } from '../../store/presenciaStore'
 import type { EstadoPresencia } from '../../types'
 
 const tamanos = { xs: 'size-6 text-[10px]', sm: 'size-8 text-caption', md: 'size-10 text-small', lg: 'size-16 text-heading', xl: 'size-24 text-title' }
@@ -17,6 +18,8 @@ interface Props {
 
 /** Avatar con iniciales y color del Figma (ninguna imagen remota). */
 export default function Avatar({ uid, size = 'md', presencia, hablando, className }: Props) {
+  // se repinta cuando cambia su presencia (TW 10); el estado sale de userService
+  usePresenciaStore((s) => s.enLinea[uid])
   const u = userService.find(uid)
   if (!u) return null
   return (

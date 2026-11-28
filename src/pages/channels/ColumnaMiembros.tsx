@@ -4,6 +4,7 @@ import Avatar from '../../components/ui/Avatar'
 import { useService } from '../../hooks/useService'
 import { cn } from '../../lib/cn'
 import { channelService, memberService, userService } from '../../services'
+import { usePresenciaStore } from '../../store/presenciaStore'
 import type { Miembro, Rol, Usuario } from '../../types'
 
 const orden: Record<Rol, number> = { propietario: 1, admin: 0, miembro: 2 }
@@ -21,6 +22,8 @@ export default function ColumnaMiembros({ servidorId }: { servidorId: string }) 
 
   // Quién está en cada canal de voz del servidor (en tiempo real).
   const llamadas = useLlamadasServidor(servidorId)
+  // Quién tiene la app abierta (TW 10): separa «en línea» de «desconectados».
+  usePresenciaStore((s) => s.enLinea)
   const llamada = new Map<string, string>()
   for (const c of channelService.listByServer(servidorId).filter((c) => c.tipo === 'voz')) {
     for (const p of llamadas[c.canalId] ?? []) llamada.set(p.uid, c.nombre)

@@ -57,6 +57,9 @@ const sesiones = {
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// miembros de cada servidor para la presencia (TW 10)
+const miembrosDe = async (servidorId) => (servidorId === 's-pres' ? ['pres-ana', 'pres-beto', 'pres-caro', 'pres-dani'] : [])
+
 let servidor
 let url
 const abiertos = []
@@ -94,8 +97,10 @@ before(async () => {
     puedeEscribirCanal,
     sesiones,
     mensajes,
+    miembrosDe,
     esperaReconexion: 150,
     esperaCerrarSesion: 100,
+    esperaPresencia: 100,
   })
   await new Promise((r) => servidor.http.listen(0, r))
   url = `http://localhost:${servidor.http.address().port}`
@@ -370,7 +375,7 @@ describe('llamadas del servidor', () => {
     const beto = cliente('ok-beto')
     await Promise.all([conectado(ana), conectado(beto)])
     const vista = await pedir(beto, 'servidor:ver', { servidorId: 's2' })
-    assert.deepEqual(vista, { ok: true, llamadas: {} })
+    assert.deepEqual(vista, { ok: true, llamadas: {}, presencia: {} })
     const aviso = siguiente(beto, 'servidor:llamadas', (d) => d.llamadas['voz-i'])
     await pedir(ana, 'sala:unirse', { servidorId: 's2', canalId: 'voz-i' })
     assert.deepEqual((await aviso).llamadas['voz-i'].map((p) => p.uid), ['ana'])
@@ -554,4 +559,109 @@ test('duracionTexto', () => {
   assert.equal(duracionTexto(0), '00:00:00')
   assert.equal(duracionTexto(1458000), '00:24:18')
   assert.equal(duracionTexto(3725000), '01:02:05')
+})
+
+describe('presencia (TW 10)', () => {
+  test('ver un servidor trae quien de sus miembros esta en linea', async () => {
+    const ana = cliente('ok-pres-ana')
+    const beto = cliente('ok-pres-beto')
+    await Promise.all([conectado(ana), conectado(beto)])
+    const r = await pedir(ana, 'servidor:ver', { servidorId: 's-pres' })
+    assert.equal(r.ok, true)
+    assert.equal(r.presencia['pres-ana'], true)
+    assert.equal(r.presencia['pres-beto'], true)
+    assert.equal(r.presencia['pres-caro'], false)
+  })
+
+  test('avisa cuando un miembro se conecta y, tras la espera, cuando se desconecta', async () => {
+    const ana = cliente('ok-pres-ana')
+    await conectado(ana)
+    await pedir(ana, 'servidor:ver', { servidorId: 's-pres' })
+    const entra = siguiente(ana, 'presencia:cambio', (d) => d.uid === 'pres-caro')
+    const caro = cliente('ok-pres-caro')
+    await conectado(caro)
+    assert.deepEqual(await entra, { uid: 'pres-caro', enLinea: true })
+    const sale = siguiente(ana, 'presencia:cambio', (d) => d.uid === 'pres-caro')
+    caro.disconnect()
+    assert.deepEqual(await sale, { uid: 'pres-caro', enLinea: false })
+  })
+
+  test('recargar la pagina no marca a nadie como desconectado', async () => {
+    const ana = cliente('ok-pres-ana')
+    const dani = cliente('ok-pres-dani')
+    await Promise.all([conectado(ana), conectado(dani)])
+    await pedir(ana, 'servidor:ver', { servidorId: 's-pres' })
+    const avisos = []
+    ana.on('presencia:cambio', (d) => d.uid === 'pres-dani' && avisos.push(d))
+    dani.disconnect()
+    await esperar(30)
+    await conectado(cliente('ok-pres-dani'))
+    await esperar(150)
+    assert.deepEqual(avisos, [])
+  })
+
+  test('no avisa de personas que no son miembros del servidor', async () => {
+    const ana = cliente('ok-pres-ana')
+    await conectado(ana)
+    const r = await pedir(ana, 'servidor:ver', { servidorId: 's-pres' })
+    assert.equal('pres-otro' in r.presencia, false)
+    let llego = false
+    ana.on('presencia:cambio', (d) => d.uid === 'pres-otro' && (llego = true))
+    await conectado(cliente('ok-pres-otro'))
+    await esperar(50)
+    assert.equal(llego, false)
+  })
+})
+
+describe('indicador de escritura (TW 10)', () => {
+  async function enCanal(canalId) {
+    const ana = cliente('ok-ana')
+    const beto = cliente('ok-beto')
+    await Promise.all([conectado(ana), conectado(beto)])
+    await pedir(ana, 'canal:entrar', { servidorId: 's1', canalId })
+    await pedir(beto, 'canal:entrar', { servidorId: 's1', canalId })
+    return { ana, beto }
+  }
+
+  test('llega a los demas del canal y no a quien escribe', async () => {
+    const { ana, beto } = await enCanal('texto-esc1')
+    let ecoAna = false
+    ana.on('escritura:estado', () => (ecoAna = true))
+    const llega = siguiente(beto, 'escritura:estado')
+    ana.emit('escritura', { servidorId: 's1', canalId: 'texto-esc1', escribiendo: true })
+    assert.deepEqual(await llega, { servidorId: 's1', canalId: 'texto-esc1', uid: 'ana', escribiendo: true })
+    await esperar(30)
+    assert.equal(ecoAna, false)
+  })
+
+  test('se apaga al enviar el mensaje', async () => {
+    const { ana, beto } = await enCanal('texto-esc2')
+    const empieza = siguiente(beto, 'escritura:estado', (d) => d.escribiendo)
+    ana.emit('escritura', { servidorId: 's1', canalId: 'texto-esc2', escribiendo: true })
+    await empieza
+    const termina = siguiente(beto, 'escritura:estado', (d) => !d.escribiendo)
+    await pedir(ana, 'mensaje:enviar', { servidorId: 's1', canalId: 'texto-esc2', contenido: 'listo' })
+    assert.deepEqual(await termina, { servidorId: 's1', canalId: 'texto-esc2', uid: 'ana', escribiendo: false })
+  })
+
+  test('se apaga si quien escribia se desconecta', async () => {
+    const { ana, beto } = await enCanal('texto-esc3')
+    const empieza = siguiente(beto, 'escritura:estado', (d) => d.escribiendo)
+    ana.emit('escritura', { servidorId: 's1', canalId: 'texto-esc3', escribiendo: true })
+    await empieza
+    const termina = siguiente(beto, 'escritura:estado', (d) => !d.escribiendo)
+    ana.disconnect()
+    assert.equal((await termina).uid, 'ana')
+  })
+
+  test('se ignora en un canal que no se abrio con permiso', async () => {
+    const { beto } = await enCanal('texto-esc4')
+    const intruso = cliente('ok-intruso')
+    await conectado(intruso)
+    let llego = false
+    beto.on('escritura:estado', () => (llego = true))
+    intruso.emit('escritura', { servidorId: 's1', canalId: 'texto-esc4', escribiendo: true })
+    await esperar(50)
+    assert.equal(llego, false)
+  })
 })

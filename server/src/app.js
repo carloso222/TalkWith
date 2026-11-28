@@ -6,6 +6,8 @@ import { Server } from 'socket.io'
 const ESPERA_RECONEXION_MS = 15000
 // tiempo que la sesion sigue abierta cuando la sala se queda vacia
 const ESPERA_CERRAR_SESION_MS = 10000
+// tiempo antes de marcar a alguien como desconectado (asi recargar la pagina no parpadea) (TW 10)
+const ESPERA_PRESENCIA_MS = 5000
 
 // largo maximo de un mensaje (igual que las reglas de firestore)
 const MAX_MENSAJE = 4000
@@ -33,8 +35,10 @@ export function crearServidor({
   puedeEscribirCanal,
   sesiones,
   mensajes,
+  miembrosDe = async () => [],
   esperaReconexion = ESPERA_RECONEXION_MS,
   esperaCerrarSesion = ESPERA_CERRAR_SESION_MS,
+  esperaPresencia = ESPERA_PRESENCIA_MS,
 }) {
   const app = express()
   app.get('/', (req, res) => res.json({ ok: true, servicio: 'talkwith-servidor' }))
@@ -50,6 +54,38 @@ export function crearServidor({
   let contadorConexiones = 0
   // identifica cada solicitud de grabacion
   let contadorGrabaciones = 0
+
+  // ---------- presencia (TW 10) ----------
+  // uid -> { sockets: Set de ids, temporizador } de quien tiene la app abierta
+  const conectados = new Map()
+  const enLinea = (uid) => (conectados.get(uid)?.sockets.size ?? 0) > 0
+  // quien ve un servidor se suscribe al cuarto presencia:{uid} de cada miembro
+  const avisarPresencia = (uid, estaEnLinea) => io.to(`presencia:${uid}`).emit('presencia:cambio', { uid, enLinea: estaEnLinea })
+
+  function entra(uid, socketId) {
+    let c = conectados.get(uid)
+    if (!c) {
+      c = { sockets: new Set(), temporizador: null }
+      conectados.set(uid, c)
+    }
+    const yaEstaba = c.sockets.size > 0 || c.temporizador !== null
+    clearTimeout(c.temporizador)
+    c.temporizador = null
+    c.sockets.add(socketId)
+    if (!yaEstaba) avisarPresencia(uid, true)
+  }
+
+  function sale(uid, socketId) {
+    const c = conectados.get(uid)
+    if (!c) return
+    c.sockets.delete(socketId)
+    if (c.sockets.size > 0) return
+    // esperamos un poco por si solo recargo la pagina
+    c.temporizador = setTimeout(() => {
+      conectados.delete(uid)
+      avisarPresencia(uid, false)
+    }, esperaPresencia)
+  }
 
   // solo dejamos conectarse a quien manda un token de firebase valido
   io.use(async (socket, next) => {
@@ -163,6 +199,25 @@ export function crearServidor({
 
   io.on('connection', (socket) => {
     const uid = socket.data.uid
+    entra(uid, socket.id)
+
+    // ---------- indicador de escritura (TW 10) ----------
+    // avisa a los demas del canal de texto abierto si estoy escribiendo
+    function avisarEscritura(escribiendo) {
+      const clave = socket.data.canalTexto
+      if (!clave) return
+      if (Boolean(socket.data.escribiendo) === escribiendo) return
+      socket.data.escribiendo = escribiendo
+      const [servidorId, canalId] = clave.split('/')
+      io.to(`texto:${clave}`).except(socket.id).emit('escritura:estado', { servidorId, canalId, uid, escribiendo })
+    }
+
+    socket.on('escritura', (datos) => {
+      const clave = `${datos?.servidorId}/${datos?.canalId}`
+      // solo en el canal que ya abri con permiso (canal:entrar)
+      if (!esId(datos?.servidorId) || !esId(datos?.canalId) || socket.data.canalTexto !== clave) return
+      avisarEscritura(datos?.escribiendo === true)
+    })
 
     socket.on('sala:unirse', async (datos, responder) => {
       if (typeof responder !== 'function') return
@@ -366,6 +421,7 @@ export function crearServidor({
         return responder({ ok: false, error: 'error-servidor' })
       }
       if (!permitido) return responder({ ok: false, error: 'sin-permiso' })
+      avisarEscritura(false)
       if (socket.data.canalTexto) socket.leave(`texto:${socket.data.canalTexto}`)
       socket.data.canalTexto = `${servidorId}/${canalId}`
       socket.join(`texto:${servidorId}/${canalId}`)
@@ -373,6 +429,7 @@ export function crearServidor({
     })
 
     socket.on('canal:salir', () => {
+      avisarEscritura(false)
       if (socket.data.canalTexto) socket.leave(`texto:${socket.data.canalTexto}`)
       socket.data.canalTexto = null
     })
@@ -390,6 +447,7 @@ export function crearServidor({
         if (!(await permisoTexto(servidorId, canalId))) return responder({ ok: false, error: 'sin-permiso' })
         const guardado = await mensajes.guardar({ servidorId, canalId, autorUid: uid, contenido })
         const mensaje = { mensajeId: guardado.mensajeId, servidorId, canalId, autorUid: uid, contenido, creadoMs: guardado.creadoMs }
+        if (socket.data.canalTexto === `${servidorId}/${canalId}`) avisarEscritura(false)
         io.to(`texto:${servidorId}/${canalId}`).emit('mensaje:nuevo', mensaje)
         responder({ ok: true, mensaje })
       } catch (error) {
@@ -455,10 +513,24 @@ export function crearServidor({
       if (socket.data.servidor) socket.leave(`servidor:${socket.data.servidor}`)
       socket.data.servidor = servidorId
       socket.join(`servidor:${servidorId}`)
-      responder({ ok: true, llamadas: llamadasDe(servidorId) })
+
+      // presencia de los miembros de este servidor; solo de ellos, para no revelar a nadie mas
+      let uids = []
+      try {
+        uids = (await miembrosDe(servidorId)).filter(esId)
+      } catch (error) {
+        registrarError('leer los miembros')(error)
+      }
+      for (const sala of socket.data.presencia ?? []) socket.leave(sala)
+      socket.data.presencia = uids.map((u) => `presencia:${u}`)
+      for (const sala of socket.data.presencia) socket.join(sala)
+      const presencia = Object.fromEntries(uids.map((u) => [u, enLinea(u)]))
+      responder({ ok: true, llamadas: llamadasDe(servidorId), presencia })
     })
 
     socket.on('disconnect', () => {
+      avisarEscritura(false)
+      sale(uid, socket.id)
       const sala = salas.get(socket.data.sala)
       const persona = sala?.personas.get(uid)
       if (!persona) return
@@ -471,6 +543,7 @@ export function crearServidor({
   })
 
   function cerrar() {
+    for (const c of conectados.values()) clearTimeout(c.temporizador)
     for (const sala of salas.values()) {
       clearTimeout(sala.temporizador)
       for (const persona of sala.personas.values()) clearTimeout(persona.temporizador)

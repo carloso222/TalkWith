@@ -6,10 +6,11 @@ import { useAutoScroll } from '../../hooks/useAutoScroll'
 import { useCanalTexto, type MensajeVista } from '../../hooks/useCanalTexto'
 import { useCurrentRole } from '../../hooks/useCurrentRole'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { textoEscritura, useEscritura } from '../../hooks/useEscritura'
 import { cn } from '../../lib/cn'
 import { rutas } from '../../lib/routes'
 import { diaMensaje } from '../../lib/time'
-import { channelService, userService } from '../../services'
+import { userService } from '../../services'
 import { useAuthStore } from '../../store/authStore'
 import { useUiStore } from '../../store/uiStore'
 import type { Canal, Mensaje } from '../../types'
@@ -39,14 +40,26 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
   const entrada = useRef<HTMLInputElement>(null)
   const lista = useAutoScroll<HTMLDivElement>(mensajes.length)
 
-  // Quién está escribiendo (presencia simulada en mocks).
-  const escribiendo = channelService.typing(canal.canalId).map((uid) => userService.find(uid)).filter((u) => u !== undefined)[0]
+  // Quién está escribiendo en este canal, en tiempo real (TW 10).
+  const escritura = useEscritura(canal.servidorId, canal.canalId, usuario?.uid ?? '')
+  const escribiendo = textoEscritura(
+    escritura.escriben.flatMap((uid) => {
+      const nombre = userService.find(uid)?.nombre.split(' ')[0]
+      return nombre ? [nombre] : []
+    }),
+  )
+
+  const cambiarTexto = (valor: string) => {
+    setTexto(valor)
+    escritura.avisar(valor)
+  }
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     const contenido = texto.trim()
     if (!contenido || !usuario) return
     chat.enviar(contenido)
+    escritura.terminar()
     setTexto('')
     if (chat.estado !== 'conectado') notify('info', 'Mensaje en espera', 'Se enviará en cuanto vuelva la conexión.')
   }
@@ -162,7 +175,7 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
                     <span key={d} className="size-1.5 animate-[typing_1.2s_ease-in-out_infinite] rounded-full bg-muted" style={{ animationDelay: `${d * 0.15}s` }} />
                   ))}
                 </span>
-                <span><strong className="font-semibold text-fg">{escribiendo.nombre.split(' ')[0]}</strong> está escribiendo…</span>
+                <span><strong className="font-semibold text-fg">{escribiendo.quien}</strong> {escribiendo.verbo}</span>
               </>
             )}
           </p>
@@ -173,7 +186,7 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
             <input
               ref={entrada}
               value={texto}
-              onChange={(e) => setTexto(e.target.value)}
+              onChange={(e) => cambiarTexto(e.target.value)}
               onKeyDown={alTeclear}
               placeholder={reconectando ? 'Puedes escribir; se enviará al reconectar' : `Enviar mensaje a #${canal.nombre}`}
               className="h-full min-w-0 flex-1 bg-transparent text-body placeholder:text-muted focus:outline-none"
