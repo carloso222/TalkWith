@@ -57,6 +57,22 @@ const sesiones = {
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// supabase y metadatos falsos para las grabaciones (TW 19)
+let subidos = new Map()
+let metadatos = []
+const almacenamiento = {
+  urlSubida: async (ruta) => `https://supabase.test/subir/${ruta}?token=t`,
+  urlDescarga: async (ruta, segundos) => `https://supabase.test/bajar/${ruta}?expira=${segundos}`,
+  tamano: async (ruta) => subidos.get(ruta) ?? null,
+}
+const grabaciones = {
+  guardar: async (m) => metadatos.push(m),
+  buscar: async (servidorId, sesionId, grabacionId) => {
+    const m = metadatos.find((x) => x.servidorId === servidorId && x.sesionId === sesionId && x.grabacionId === grabacionId)
+    return m ? { ruta: m.ruta } : null
+  },
+}
+
 // miembros de cada servidor para la presencia (TW 10)
 const miembrosDe = async (servidorId) => (servidorId === 's-pres' ? ['pres-ana', 'pres-beto', 'pres-caro', 'pres-dani'] : [])
 
@@ -98,6 +114,8 @@ before(async () => {
     sesiones,
     mensajes,
     miembrosDe,
+    grabaciones,
+    almacenamiento,
     esperaReconexion: 150,
     esperaCerrarSesion: 100,
     esperaPresencia: 100,
@@ -109,6 +127,8 @@ before(async () => {
 beforeEach(() => {
   llamadas = []
   guardados = []
+  subidos = new Map()
+  metadatos = []
   while (abiertos.length) abiertos.pop().disconnect()
 })
 
@@ -271,7 +291,10 @@ describe('grabacion con consentimiento (TW 20)', () => {
     await grabando
     const fin = estadoDe(ana, (d) => d.grabacion === null)
     assert.deepEqual(await pedir(beto, 'grabacion:detener'), { ok: true })
-    assert.deepEqual(await fin, { servidorId: 's1', canalId: 'voz-g4', grabacion: null, motivo: 'detenida', por: 'beto' })
+    // trae el nombre del archivo grabado para que quien la pidio lo suba (TW 19)
+    const { archivo, ...resto } = await fin
+    assert.deepEqual(resto, { servidorId: 's1', canalId: 'voz-g4', grabacion: null, motivo: 'detenida', por: 'beto' })
+    assert.match(archivo, /^[0-9a-f-]{36}$/)
   })
 
   test('si sale quien la pidió, termina para todos', async () => {
@@ -291,7 +314,9 @@ describe('grabacion con consentimiento (TW 20)', () => {
     const caro = cliente('ok-caro')
     await conectado(caro)
     const r = await pedir(caro, 'sala:unirse', { servidorId: 's1', canalId: 'voz-g6' })
-    assert.deepEqual(await fin, { servidorId: 's1', canalId: 'voz-g6', grabacion: null, motivo: 'nuevo-participante', por: 'caro' })
+    const { archivo, ...resto } = await fin
+    assert.deepEqual(resto, { servidorId: 's1', canalId: 'voz-g6', grabacion: null, motivo: 'nuevo-participante', por: 'caro' })
+    assert.equal(typeof archivo, 'string')
     assert.equal(r.grabacion, null)
   })
 
@@ -663,5 +688,90 @@ describe('indicador de escritura (TW 10)', () => {
     intruso.emit('escritura', { servidorId: 's1', canalId: 'texto-esc4', escribiendo: true })
     await esperar(50)
     assert.equal(llego, false)
+  })
+})
+
+describe('archivo de la grabacion (TW 19)', () => {
+  // ana pide grabar, beto acepta y beto la detiene; regresa el nombre del archivo
+  async function grabada(canalId) {
+    const ana = cliente('ok-ana')
+    const beto = cliente('ok-beto')
+    await Promise.all([conectado(ana), conectado(beto)])
+    for (const s of [ana, beto]) await pedir(s, 'sala:unirse', { servidorId: 's1', canalId })
+    const { grabacion } = await pedir(ana, 'grabacion:solicitar')
+    const grabando = siguiente(ana, 'grabacion:estado', (d) => d.grabacion?.fase === 'grabando')
+    await pedir(beto, 'grabacion:responder', { id: grabacion.id, acepta: true })
+    const enCurso = (await grabando).grabacion
+    assert.match(enCurso.archivo, /^[0-9a-f-]{36}$/)
+    const fin = siguiente(ana, 'grabacion:estado', (d) => d.grabacion === null)
+    await pedir(beto, 'grabacion:detener')
+    const { archivo } = await fin
+    assert.equal(archivo, enCurso.archivo)
+    return { ana, beto, archivo }
+  }
+
+  test('quien la pidio recibe el enlace, sube y se guardan los metadatos', async () => {
+    const { ana, archivo } = await grabada('voz-a1')
+    const subida = await pedir(ana, 'grabacion:subida', { archivo })
+    assert.equal(subida.ok, true)
+    const ruta = subida.url.slice('https://supabase.test/subir/'.length).split('?')[0]
+    assert.match(ruta, new RegExp(`^s1/sesion-\\d+/${archivo}\\.webm$`))
+    subidos.set(ruta, 12345)
+
+    const r = await pedir(ana, 'grabacion:guardada', { archivo })
+    assert.equal(r.ok, true)
+    assert.equal(metadatos.length, 1)
+    const m = metadatos[0]
+    assert.equal(m.grabacionId, archivo)
+    assert.equal(m.creadorUid, 'ana')
+    assert.equal(m.tamano, 12345)
+    assert.equal(m.ruta, ruta)
+    assert.equal(m.canalId, 'voz-a1')
+    assert.deepEqual([m.aceptaron, m.participantes], [2, 2])
+    assert.ok(m.fin >= m.inicio)
+
+    // ya guardada no se puede volver a subir ni guardar
+    assert.deepEqual(await pedir(ana, 'grabacion:subida', { archivo }), { ok: false, error: 'sin-grabacion' })
+  })
+
+  test('nadie mas puede subir la grabacion de otra persona', async () => {
+    const { beto, archivo } = await grabada('voz-a2')
+    assert.deepEqual(await pedir(beto, 'grabacion:subida', { archivo }), { ok: false, error: 'sin-permiso' })
+    assert.deepEqual(await pedir(beto, 'grabacion:guardada', { archivo }), { ok: false, error: 'sin-permiso' })
+    assert.deepEqual(await pedir(beto, 'grabacion:subida', { archivo: 'inventado' }), { ok: false, error: 'sin-grabacion' })
+  })
+
+  test('no guarda metadatos si el archivo no se subio', async () => {
+    const { ana, archivo } = await grabada('voz-a3')
+    assert.deepEqual(await pedir(ana, 'grabacion:guardada', { archivo }), { ok: false, error: 'sin-archivo' })
+    assert.equal(metadatos.length, 0)
+  })
+
+  test('una solicitud que nunca empezo a grabarse no deja nada que subir', async () => {
+    const ana = cliente('ok-ana')
+    const beto = cliente('ok-beto')
+    await Promise.all([conectado(ana), conectado(beto)])
+    for (const s of [ana, beto]) await pedir(s, 'sala:unirse', { servidorId: 's1', canalId: 'voz-a4' })
+    await pedir(ana, 'grabacion:solicitar')
+    const fin = siguiente(ana, 'grabacion:estado', (d) => d.grabacion === null)
+    await pedir(ana, 'grabacion:cancelar')
+    assert.equal('archivo' in (await fin), false)
+  })
+
+  test('solo los miembros reciben el enlace para escuchar', async () => {
+    const { ana, archivo } = await grabada('voz-a5')
+    const { url } = await pedir(ana, 'grabacion:subida', { archivo })
+    subidos.set(url.slice('https://supabase.test/subir/'.length).split('?')[0], 999)
+    const { grabacion } = await pedir(ana, 'grabacion:guardada', { archivo })
+
+    const r = await pedir(ana, 'grabacion:url', grabacion)
+    assert.equal(r.ok, true)
+    assert.match(r.url, /^https:\/\/supabase\.test\/bajar\/s1\/.+\.webm\?expira=3600$/)
+
+    const intruso = cliente('ok-intruso')
+    await conectado(intruso)
+    assert.deepEqual(await pedir(intruso, 'grabacion:url', grabacion), { ok: false, error: 'sin-permiso' })
+    assert.deepEqual(await pedir(ana, 'grabacion:url', { ...grabacion, grabacionId: 'no-hay' }), { ok: false, error: 'no-existe' })
+    assert.deepEqual(await pedir(ana, 'grabacion:url', { servidorId: '../x' }), { ok: false, error: 'datos-invalidos' })
   })
 })

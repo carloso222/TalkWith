@@ -12,6 +12,7 @@ import RecordingBanner from './RecordingBanner'
 import RecordingDialog from './RecordingDialog'
 import TranscriptPanel from './TranscriptPanel'
 import { useAudioLlamada } from '../../hooks/useAudioLlamada'
+import { useGrabadora } from '../../hooks/useGrabadora'
 import { useMicrofono } from '../../hooks/useMicrofono'
 import { useReconocimientoVoz } from '../../hooks/useReconocimientoVoz'
 import { useRecordingFlow } from '../../hooks/useRecordingFlow'
@@ -82,6 +83,13 @@ export default function VoiceChannel({ canal }: { canal: Canal }) {
 
   const disponibles = useSubtitlesAvailable(demo === 'sin-subtitulos')
   const grabacion = useRecordingFlow({ yoUid, grabacion: sala.grabacion, finGrabacion: sala.finGrabacion })
+  // TW 19: quien pidió la grabación graba el audio de la llamada y lo sube al terminar
+  useGrabadora({
+    grabando: sala.grabacion?.fase === 'grabando' && sala.grabacion.solicitante === yoUid,
+    archivo: sala.grabacion?.archivo,
+    pista: mic.pista,
+    remotos: audio.remotos,
+  })
 
   // cada frase que terminas de decir se guarda como segmento de la sesion
   const avisoGuardado = useRef(false)
