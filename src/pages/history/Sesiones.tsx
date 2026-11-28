@@ -3,14 +3,12 @@ import { useState, type ButtonHTMLAttributes } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import Avatar from '../../components/ui/Avatar'
 import Badge from '../../components/ui/Badge'
-import Button from '../../components/ui/Button'
 import Dropdown from '../../components/ui/Dropdown'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useService } from '../../hooks/useService'
 import { cn } from '../../lib/cn'
 import { rutas } from '../../lib/routes'
 import { channelService, normalizar, serverService, sessionService, userService } from '../../services'
-import { useUiStore } from '../../store/uiStore'
 import type { SesionVoz } from '../../types'
 
 type Periodo = '7' | '30' | 'todo'
@@ -33,7 +31,6 @@ export default function Sesiones() {
 function HistorialServidor({ serverId }: { serverId: string }) {
   useDocumentTitle('Historial de sesiones')
   const navigate = useNavigate()
-  const notify = useUiStore((s) => s.notify)
   const servidor = serverService.find(serverId)
   const { data, loading } = useService(() => sessionService.getByServer(serverId), [serverId])
 
@@ -67,9 +64,6 @@ function HistorialServidor({ serverId }: { serverId: string }) {
           <h1 className="text-title font-bold tracking-tight">Historial de sesiones</h1>
           <p className="text-muted">{total} conversaciones de voz transcritas en {servidor?.nombre}</p>
         </div>
-        <Button variant="secundario" onClick={() => notify('info', 'Exportación en preparación', 'Te avisaremos cuando el archivo con las transcripciones esté listo.')}>
-          Exportar transcripciones
-        </Button>
       </header>
 
       <div className="flex flex-wrap items-center gap-3">
