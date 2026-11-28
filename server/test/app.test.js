@@ -3,6 +3,7 @@ import { after, before, beforeEach, describe, test } from 'node:test'
 import { io as conectar } from 'socket.io-client'
 import { crearServidor } from '../src/app.js'
 import { duracionTexto } from '../src/firebase.js'
+import { urlDelProyecto } from '../src/almacenamiento.js'
 
 // firebase falso: el token "ok-ana" es valido y pertenece a "ana"
 const verificarToken = async (token) => {
@@ -774,4 +775,11 @@ describe('archivo de la grabacion (TW 19)', () => {
     assert.deepEqual(await pedir(ana, 'grabacion:url', { ...grabacion, grabacionId: 'no-hay' }), { ok: false, error: 'no-existe' })
     assert.deepEqual(await pedir(ana, 'grabacion:url', { servidorId: '../x' }), { ok: false, error: 'datos-invalidos' })
   })
+})
+
+test('la URL de Supabase se queda solo con el origen del proyecto', () => {
+  assert.equal(urlDelProyecto('https://abc123.supabase.co/rest/v1/'), 'https://abc123.supabase.co')
+  assert.equal(urlDelProyecto('  https://abc123.supabase.co  '), 'https://abc123.supabase.co')
+  assert.equal(urlDelProyecto(''), null)
+  assert.equal(urlDelProyecto('no es url'), null)
 })
