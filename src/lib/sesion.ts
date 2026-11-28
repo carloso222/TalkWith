@@ -6,6 +6,7 @@ import { asegurarPerfil } from '../services/perfilService'
 import { useAuthStore } from '../store/authStore'
 import { useDatosStore } from '../store/datosStore'
 import { useLlamadasStore } from '../store/llamadasStore'
+import { usePresenciaStore } from '../store/presenciaStore'
 import { useUiStore } from '../store/uiStore'
 import { useVoiceStore } from '../store/voiceStore'
 import { desconectarSocket } from './socket'
@@ -18,6 +19,7 @@ export function limpiarEstadoLocal(): void {
   detenerEscuchas()
   desconectarSocket()
   useLlamadasStore.getState().limpiar()
+  usePresenciaStore.getState().limpiar()
   useDatosStore.getState().limpiar()
   useAuthStore.getState().limpiar()
   useVoiceStore.setState(useVoiceStore.getInitialState(), true)

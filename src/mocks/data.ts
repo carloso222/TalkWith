@@ -85,8 +85,6 @@ export const silenciados: string[] = ['u-diego']
 /** Sesión en curso (con subtítulos en vivo) de cada canal de voz. */
 export const sesionEnVivo: Record<string, string> = { 'sala-principal': 's1' }
 
-/** Quién está escribiendo en cada canal de texto (indicador «escribiendo…»). */
-export const escribiendo: Record<string, string[]> = { general: ['u-isaian'] }
 
 /** Canales de texto cuyas menciones ya estaban leídas al iniciar. */
 export const canalesLeidos: string[] = ['general']
