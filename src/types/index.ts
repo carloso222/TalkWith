@@ -111,6 +111,8 @@ export interface GrabacionSala {
   estados: Record<string, EstadoConsentimiento>
   /** Cuándo empezó a grabarse (ms del servidor); null mientras se pide. */
   inicio: number | null
+  /** Nombre del archivo mientras se graba (TW 19); null mientras se pide. */
+  archivo?: string | null
 }
 
 /** Por qué terminó una grabación o una solicitud. */
@@ -136,6 +138,12 @@ export interface Grabacion {
   tamano: string
   aceptaron: number
   participantes: number
+  /** Hora en que empezó a grabarse («16:20:01»), para ubicar las intervenciones en el audio. */
+  inicioHora?: string
+  /** Inicio en milisegundos (0 si no se conoce). */
+  fechaMs?: number
+  /** Tamaño en bytes. */
+  bytes?: number
 }
 
 export interface Consentimiento {

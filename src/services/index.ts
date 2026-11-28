@@ -9,7 +9,7 @@
  */
 import * as db from '../mocks/data'
 import { normalizar, terminos } from '../lib/texto'
-import type { Grabacion, ResumenInicio } from '../types'
+import type { ResumenInicio } from '../types'
 import { servidoresDe, uidDe } from './firestore/vistas'
 import { sessionService } from './sesiones'
 import { simular } from './simular'
@@ -26,17 +26,11 @@ export { sessionService } from './sesiones'
 // historial de mensajes en firestore; los nuevos llegan por socket.io (TW 09)
 export { messageService } from './mensajes'
 export { searchService } from './busqueda'
+export { recordingLibraryService, recordingService, subirGrabacion } from './grabaciones'
 export { normalizar, terminos }
 
 
 /* ---------- Grabaciones ---------- */
-export const recordingService = {
-  getByServer: (servidorId: string): Promise<Grabacion[]> => simular(db.grabaciones.filter((g) => g.servidorId === servidorId)),
-  getBySession: (sesionId: string) => simular(db.grabaciones.find((g) => g.sesionId === sesionId) ?? null),
-  /** No borra nada: la entrega pide solo mostrar la confirmación. */
-  remove: (_grabacionId: string) => simular(true),
-}
-
 /* ---------- Inicio y búsqueda ---------- */
 
 /** Solo deja los resultados de ejemplo cuya ruta apunta a un servidor del que soy miembro. */

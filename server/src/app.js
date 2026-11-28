@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import express from 'express'
 import { Server } from 'socket.io'
@@ -8,6 +9,12 @@ const ESPERA_RECONEXION_MS = 15000
 const ESPERA_CERRAR_SESION_MS = 10000
 // tiempo antes de marcar a alguien como desconectado (asi recargar la pagina no parpadea) (TW 10)
 const ESPERA_PRESENCIA_MS = 5000
+// tiempo que se guarda una grabacion terminada esperando a que su autor la suba (TW 19)
+const ESPERA_SUBIDA_MS = 30 * 60 * 1000
+// vigencia del enlace para escuchar o descargar una grabacion
+const VIGENCIA_DESCARGA_S = 60 * 60
+// tamano maximo de una grabacion (igual que storage.rules)
+const MAX_GRABACION_BYTES = 100 * 1024 * 1024
 
 // largo maximo de un mensaje (igual que las reglas de firestore)
 const MAX_MENSAJE = 4000
@@ -36,6 +43,9 @@ export function crearServidor({
   sesiones,
   mensajes,
   miembrosDe = async () => [],
+  grabaciones = null,
+  almacenamiento = null,
+  esperaSubida = ESPERA_SUBIDA_MS,
   esperaReconexion = ESPERA_RECONEXION_MS,
   esperaCerrarSesion = ESPERA_CERRAR_SESION_MS,
   esperaPresencia = ESPERA_PRESENCIA_MS,
@@ -54,6 +64,9 @@ export function crearServidor({
   let contadorConexiones = 0
   // identifica cada solicitud de grabacion
   let contadorGrabaciones = 0
+
+  // grabaciones que terminaron y esperan su archivo (TW 19): archivo -> datos para los metadatos
+  const terminadas = new Map()
 
   // ---------- presencia (TW 10) ----------
   // uid -> { sockets: Set de ids, temporizador } de quien tiene la app abierta
@@ -129,7 +142,7 @@ export function crearServidor({
 
   function estadoGrabacion(sala) {
     const g = sala.grabacion
-    return g ? { id: g.id, fase: g.fase, solicitante: g.solicitante, estados: { ...g.estados }, inicio: g.inicio ?? null } : null
+    return g ? { id: g.id, fase: g.fase, solicitante: g.solicitante, estados: { ...g.estados }, inicio: g.inicio ?? null, archivo: g.archivo ?? null } : null
   }
 
   // todos en la sala ven lo mismo: quien pidio, quien acepto y si ya se graba
@@ -139,9 +152,27 @@ export function crearServidor({
   }
 
   function terminarGrabacion(sala, motivo, por) {
-    if (!sala.grabacion) return
+    const g = sala.grabacion
+    if (!g) return
     sala.grabacion = null
-    avisarGrabacion(sala, { motivo, por })
+    // si de verdad se grabo, quien la pidio tiene un rato para subir el archivo (TW 19)
+    if (g.fase === 'grabando' && g.archivo && sala.sesionId) {
+      const temporizador = setTimeout(() => terminadas.delete(g.archivo), esperaSubida)
+      terminadas.set(g.archivo, {
+        servidorId: sala.servidorId,
+        canalId: sala.canalId,
+        sesionId: sala.sesionId,
+        solicitante: g.solicitante,
+        inicio: g.inicio,
+        fin: Date.now(),
+        // todos aceptaron para que empezara
+        aceptaron: Object.keys(g.estados).length,
+        participantes: Object.keys(g.estados).length,
+        temporizador,
+        enCurso: false,
+      })
+    }
+    avisarGrabacion(sala, { motivo, por, ...(g.fase === 'grabando' && g.archivo ? { archivo: g.archivo } : {}) })
   }
 
   // la grabacion empieza solo cuando todas las personas de la sala aceptaron
@@ -151,6 +182,8 @@ export function crearServidor({
     if (Object.values(g.estados).every((e) => e === 'aceptado')) {
       g.fase = 'grabando'
       g.inicio = Date.now()
+      // nombre del archivo y del documento de metadatos (unico aunque el servidor se reinicie)
+      g.archivo = randomUUID()
     }
   }
 
@@ -408,6 +441,74 @@ export function crearServidor({
       return permitido
     }
 
+    // ---------- archivo de la grabacion (TW 19) ----------
+    const rutaDe = (t, archivo) => `${t.servidorId}/${t.sesionId}/${archivo}.webm`
+
+    // solo quien pidio la grabacion la sube, una vez, con un enlace firmado
+    function grabacionPropia(archivo) {
+      const t = typeof archivo === 'string' ? terminadas.get(archivo) : null
+      if (!t) return { error: 'sin-grabacion' }
+      if (t.solicitante !== uid) return { error: 'sin-permiso' }
+      return { t }
+    }
+
+    socket.on('grabacion:subida', async (datos, fn) => {
+      const responder = respuesta(fn)
+      if (!almacenamiento || !grabaciones) return responder({ ok: false, error: 'sin-almacenamiento' })
+      const { t, error } = grabacionPropia(datos?.archivo)
+      if (error) return responder({ ok: false, error })
+      try {
+        responder({ ok: true, url: await almacenamiento.urlSubida(rutaDe(t, datos.archivo)) })
+      } catch (e) {
+        registrarError('crear el enlace de subida')(e)
+        responder({ ok: false, error: 'error-servidor' })
+      }
+    })
+
+    // ya subido: el servidor revisa el archivo y escribe los metadatos (sabe quien acepto de verdad)
+    socket.on('grabacion:guardada', async (datos, fn) => {
+      const responder = respuesta(fn)
+      if (!almacenamiento || !grabaciones) return responder({ ok: false, error: 'sin-almacenamiento' })
+      const archivo = datos?.archivo
+      const { t, error } = grabacionPropia(archivo)
+      if (error) return responder({ ok: false, error })
+      if (t.enCurso) return responder({ ok: false, error: 'en-curso' })
+      t.enCurso = true
+      try {
+        const ruta = rutaDe(t, archivo)
+        const tamano = await almacenamiento.tamano(ruta)
+        if (!tamano) return responder({ ok: false, error: 'sin-archivo' })
+        if (tamano > MAX_GRABACION_BYTES) return responder({ ok: false, error: 'muy-grande' })
+        const { servidorId, canalId, sesionId, solicitante, inicio, fin, aceptaron, participantes } = t
+        await grabaciones.guardar({ servidorId, canalId, sesionId, grabacionId: archivo, creadorUid: solicitante, inicio, fin, tamano, ruta, aceptaron, participantes })
+        clearTimeout(t.temporizador)
+        terminadas.delete(archivo)
+        responder({ ok: true, grabacion: { servidorId, sesionId, grabacionId: archivo } })
+      } catch (e) {
+        registrarError('guardar la grabacion')(e)
+        responder({ ok: false, error: 'error-servidor' })
+      } finally {
+        t.enCurso = false
+      }
+    })
+
+    // enlace temporal para escuchar o descargar, solo para miembros del servidor
+    socket.on('grabacion:url', async (datos, fn) => {
+      const responder = respuesta(fn)
+      const { servidorId, sesionId, grabacionId } = datos ?? {}
+      if (!esId(servidorId) || !esId(sesionId) || !esId(grabacionId)) return responder({ ok: false, error: 'datos-invalidos' })
+      if (!almacenamiento || !grabaciones) return responder({ ok: false, error: 'sin-almacenamiento' })
+      try {
+        if (!(await puedeVerServidor(uid, servidorId))) return responder({ ok: false, error: 'sin-permiso' })
+        const meta = await grabaciones.buscar(servidorId, sesionId, grabacionId)
+        if (!meta?.ruta) return responder({ ok: false, error: 'no-existe' })
+        responder({ ok: true, url: await almacenamiento.urlDescarga(meta.ruta, VIGENCIA_DESCARGA_S) })
+      } catch (e) {
+        registrarError('crear el enlace de descarga')(e)
+        responder({ ok: false, error: 'error-servidor' })
+      }
+    })
+
     socket.on('canal:entrar', async (datos, responder) => {
       if (typeof responder !== 'function') return
       const servidorId = datos?.servidorId
@@ -544,6 +645,7 @@ export function crearServidor({
 
   function cerrar() {
     for (const c of conectados.values()) clearTimeout(c.temporizador)
+    for (const t of terminadas.values()) clearTimeout(t.temporizador)
     for (const sala of salas.values()) {
       clearTimeout(sala.temporizador)
       for (const persona of sala.personas.values()) clearTimeout(persona.temporizador)
