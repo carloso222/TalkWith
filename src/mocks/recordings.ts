@@ -4,6 +4,9 @@
  */
 export interface GrabacionItem {
   id: string
+  /** Para pedir el enlace del audio (TW 19); los datos de ejemplo no lo tienen. */
+  servidorId?: string
+  sesionId?: string
   titulo: string
   canalNombre: string
   fecha: string

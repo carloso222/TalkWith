@@ -1,10 +1,11 @@
 import { AudioLines, Download, Loader2, MoreHorizontal, Pause, Play, RotateCcw, RotateCw, Trash2, Volume2, VolumeX } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Avatar from '../../../components/ui/Avatar'
 import Badge from '../../../components/ui/Badge'
 import { useClickOutside } from '../../../hooks/useClickOutside'
 import { cn } from '../../../lib/cn'
 import { recordingService, userService } from '../../../services'
+import { mensajeDeError } from '../../../services/errores'
 import { useUiStore } from '../../../store/uiStore'
 import type { Grabacion, Segmento, SesionVoz } from '../../../types'
 import { aSegundos, formaDeOnda, formatoTiempo } from './utils'
@@ -21,8 +22,8 @@ interface Props {
 
 /**
  * Figma 19 · Sesión — grabación y 20 · Confirmar eliminación.
- * El audio es simulado: el tiempo avanza con un temporizador. Eliminar solo
- * muestra la confirmación y una notificación; no se borra ningún registro.
+ * TW 19: reproduce el audio real con un enlace firmado de Supabase que entrega el servidor
+ * (solo a miembros). Eliminar todavía solo muestra la confirmación y una notificación.
  */
 export default function Reproductor({ sesion, grabacion, segmentos, inicio = 0 }: Props) {
   if (sesion.grabacion === 'procesando') {
@@ -33,13 +34,18 @@ export default function Reproductor({ sesion, grabacion, segmentos, inicio = 0 }
   if (!grabacion) {
     return <Vacio icono={<AudioLines className="size-6 text-muted" />} titulo="Esta sesión no se grabó" texto="Solo se guardó la transcripción. Para grabar una llamada, todos los participantes deben aceptar." />
   }
-  return <ReproductorAudio sesion={sesion} grabacion={grabacion} segmentos={segmentos} inicio={inicio} />
+  return <ReproductorAudio key={grabacion.grabacionId} sesion={sesion} grabacion={grabacion} segmentos={segmentos} inicio={inicio} />
 }
 
 function ReproductorAudio({ sesion, grabacion, segmentos, inicio = 0 }: Props & { grabacion: Grabacion }) {
-  const total = aSegundos(sesion.duracion)
+  // la duración de la grabación (no la de toda la sesión)
+  const [duracionAudio, setDuracionAudio] = useState(0)
+  const total = duracionAudio || aSegundos(grabacion.duracion) || aSegundos(sesion.duracion)
   const [tiempo, setTiempo] = useState(Math.min(inicio, total))
   const [reproduciendo, setReproduciendo] = useState(inicio > 0)
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const [url, setUrl] = useState<string | null>(null)
+  const [errorAudio, setErrorAudio] = useState<string | null>(null)
   const [velocidad, setVelocidad] = useState(1)
   const [volumen, setVolumen] = useState(0.8)
   const [menu, setMenu] = useState(false)
@@ -51,32 +57,89 @@ function ReproductorAudio({ sesion, grabacion, segmentos, inicio = 0 }: Props & 
   const onda = useMemo(() => formaDeOnda(sesion.sesionId), [sesion.sesionId])
   const autor = userService.find(grabacion.creadorUid)
 
-  // Momento de cada intervención dentro del audio.
-  const base = segmentos[0] ? aSegundos(segmentos[0].marcaTiempo) - 64 : 0
-  const marcas = segmentos.map((s) => ({ s, seg: Math.max(0, aSegundos(s.marcaTiempo) - base) }))
+  // Momento de cada intervención dentro del audio: hora en que se dijo menos la hora en que empezó a grabarse.
+  const base = grabacion.inicioHora ? aSegundos(grabacion.inicioHora) : segmentos[0] ? aSegundos(segmentos[0].marcaTiempo) : 0
+  const marcas = segmentos
+    .map((s) => ({ s, seg: aSegundos(s.marcaTiempo) - base }))
+    .filter((m) => m.seg >= 0 && (!total || m.seg <= total))
   const actualId = [...marcas].reverse().find((m) => m.seg <= tiempo)?.s.segmentoId
 
+  // enlace temporal del audio (el servidor revisa que seas miembro)
   useEffect(() => {
-    if (!reproduciendo) return
-    const id = setInterval(() => {
-      setTiempo((t) => {
-        const next = t + 0.25 * velocidad
-        if (next >= total) {
-          setReproduciendo(false)
-          return total
-        }
-        return next
-      })
-    }, 250)
-    return () => clearInterval(id)
-  }, [reproduciendo, velocidad, total])
+    // cada grabación monta su propio reproductor (key), así que no hay estado anterior que limpiar
+    let vigente = true
+    recordingService
+      .url(grabacion)
+      .then((u) => vigente && setUrl(u))
+      .catch((e: unknown) => vigente && setErrorAudio(mensajeDeError(e)))
+    return () => {
+      vigente = false
+    }
+  }, [grabacion])
 
-  const saltar = (d: number) => setTiempo((t) => Math.min(total, Math.max(0, t + d)))
+  // el <audio> manda: tiempo, fin y duración real
+  useEffect(() => {
+    const a = audioRef.current
+    if (!a || !url) return
+    const alAvanzar = () => setTiempo(a.currentTime)
+    const alTerminar = () => setReproduciendo(false)
+    const alCargar = () => {
+      // los .webm de MediaRecorder no traen duración: se fuerza a calcularla para poder adelantar
+      if (!Number.isFinite(a.duration)) {
+        a.currentTime = 1e101
+        return
+      }
+      setDuracionAudio(a.duration)
+      if (inicio > 0) a.currentTime = Math.min(inicio, a.duration)
+    }
+    const alCambiarDuracion = () => {
+      if (!Number.isFinite(a.duration)) return
+      setDuracionAudio(a.duration)
+      if (a.currentTime > a.duration) a.currentTime = Math.min(inicio, a.duration)
+    }
+    const alFallar = () => setErrorAudio('No se pudo cargar el audio. Vuelve a abrir la grabación.')
+    a.addEventListener('timeupdate', alAvanzar)
+    a.addEventListener('ended', alTerminar)
+    a.addEventListener('loadedmetadata', alCargar)
+    a.addEventListener('durationchange', alCambiarDuracion)
+    a.addEventListener('error', alFallar)
+    return () => {
+      a.removeEventListener('timeupdate', alAvanzar)
+      a.removeEventListener('ended', alTerminar)
+      a.removeEventListener('loadedmetadata', alCargar)
+      a.removeEventListener('durationchange', alCambiarDuracion)
+      a.removeEventListener('error', alFallar)
+    }
+  }, [url, inicio])
+
+  useEffect(() => {
+    const a = audioRef.current
+    if (!a || !url) return
+    if (reproduciendo) a.play().catch(() => setReproduciendo(false))
+    else a.pause()
+  }, [reproduciendo, url])
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.playbackRate = velocidad
+  }, [velocidad, url])
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volumen
+  }, [volumen, url])
+
+  const irA = (t: number) => {
+    const destino = Math.min(total, Math.max(0, t))
+    setTiempo(destino)
+    if (audioRef.current && url) audioRef.current.currentTime = destino
+  }
+  const saltar = (d: number) => irA(tiempo + d)
   const progreso = total ? tiempo / total : 0
 
   const descargar = () => {
     cerrarMenu()
-    notify('info', 'Descarga simulada', `«${grabacion.titulo}» (${grabacion.tamano}). En esta entrega no se descarga ningún archivo.`)
+    if (!url) return notify('info', 'La grabación aún está cargando', 'Inténtalo en unos segundos.')
+    // supabase manda el archivo como descarga con este parámetro
+    window.open(`${url}&download=${encodeURIComponent(`${grabacion.titulo}.webm`)}`, '_blank', 'noopener')
   }
 
   const eliminar = async () => {
@@ -102,6 +165,8 @@ function ReproductorAudio({ sesion, grabacion, segmentos, inicio = 0 }: Props & 
             <p className="text-caption text-muted">
               Grabó {autor?.nombre} · {grabacion.tamano} · {grabacion.aceptaron} de {grabacion.participantes} aceptaron
             </p>
+            {errorAudio && <p className="text-caption text-recording">{errorAudio}</p>}
+            {url && <audio ref={audioRef} src={url} preload="metadata" className="hidden" />}
           </div>
           <div ref={refMenu} className="relative">
             <button onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label="Acciones de la grabación" className="rounded-lg p-2 text-muted hover:bg-raised hover:text-fg">
@@ -143,7 +208,7 @@ function ReproductorAudio({ sesion, grabacion, segmentos, inicio = 0 }: Props & 
             }}
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect()
-              setTiempo(((e.clientX - r.left) / r.width) * total)
+              irA(((e.clientX - r.left) / r.width) * total)
             }}
             className="flex h-20 cursor-pointer items-center gap-[3px] rounded-lg"
           >
@@ -196,7 +261,7 @@ function ReproductorAudio({ sesion, grabacion, segmentos, inicio = 0 }: Props & 
               <li key={s.segmentoId}>
                 <button
                   onClick={() => {
-                    setTiempo(seg)
+                    irA(seg)
                     setReproduciendo(true)
                   }}
                   className={cn('flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors', actual ? 'bg-primary/10' : 'hover:bg-panel')}

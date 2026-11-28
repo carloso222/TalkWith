@@ -35,13 +35,32 @@ El frontend se conecta a `VITE_SOCKET_URL` (por defecto `http://localhost:3000`)
 | `FIREBASE_SERVICE_ACCOUNT` | **Solo producción.** JSON de la cuenta de servicio en una línea (Firebase > Configuración > Cuentas de servicio). Nunca se sube al repo | `{"type":"service_account",...}` |
 | `FIRESTORE_EMULATOR_HOST` | Solo con emuladores | `127.0.0.1:8080` |
 | `FIREBASE_AUTH_EMULATOR_HOST` | Solo con emuladores | `127.0.0.1:9099` |
+| `SUPABASE_URL` | URL del proyecto de Supabase donde se guardan los audios (TW 19) | `https://xxxxx.supabase.co` |
+| `SUPABASE_SERVICE_KEY` | **Secreta.** Llave *secret* (`sb_secret_…`) o `service_role` de Supabase. Solo vive en el servidor; nunca en el frontend ni en el repo | `sb_secret_...` |
 
-Si no hay cuenta de servicio ni emuladores, el servidor no arranca y lo dice en la consola.
+Si no hay cuenta de servicio ni emuladores, el servidor no arranca y lo dice en la consola. Sin las variables de Supabase el servidor funciona igual, pero las grabaciones no se guardan (lo avisa al arrancar).
+
+## Grabaciones (TW 19)
+
+El audio se guarda en **Supabase Storage** (bucket privado `grabaciones`, plan gratis de 1 GB, sin tarjeta) en lugar de Firebase Storage, que exige el plan Blaze. Los metadatos siguen en Firestore (`servidores/{s}/sesiones/{ses}/grabaciones/{id}`).
+
+1. Cuando todas las personas aceptan, el servidor asigna un nombre de archivo (`archivo`) y lo manda en `grabacion:estado`.
+2. El navegador de quien pidió la grabación mezcla el audio de la llamada y lo graba con `MediaRecorder`.
+3. Al terminar, pide `grabacion:subida` y recibe un enlace firmado de un solo uso; sube el `.webm` directo a Supabase.
+4. Con `grabacion:guardada` el servidor revisa que el archivo exista y escribe los metadatos (quién grabó, duración, tamaño y quiénes aceptaron).
+5. Para escuchar o descargar, `grabacion:url` revisa que la persona sea miembro y entrega un enlace temporal de 1 hora.
+
+El navegador nunca recibe la llave de Supabase, y el bucket no es público.
 
 ## Eventos de Socket.io
 
 | Evento | Quién lo manda | Datos |
 |---|---|---|
+| `grabacion:subida` | cliente (quien pidió la grabación) | `{ archivo }` → `{ ok, url }` enlace firmado para subir |
+| `grabacion:guardada` | cliente (quien pidió la grabación) | `{ archivo }` → `{ ok, grabacion: { servidorId, sesionId, grabacionId } }` |
+| `grabacion:url` | cliente (miembro) | `{ servidorId, sesionId, grabacionId }` → `{ ok, url }` enlace de 1 hora |
+| `escritura` | cliente | `{ servidorId, canalId, escribiendo }` (TW 10); los demás reciben `escritura:estado` |
+| `presencia:cambio` | servidor | `{ uid, enLinea }` a quien ve un servidor del que esa persona es miembro (TW 10) |
 | `sala:unirse` | cliente | `{ servidorId, canalId }` → responde `{ ok, sesionId, inicio, participantes }` o `{ ok: false, error }` |
 | `sala:salir` | cliente | — |
 | `sala:estado` | cliente | `{ silenciado, hablando }` |

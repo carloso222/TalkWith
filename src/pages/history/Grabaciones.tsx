@@ -1,24 +1,66 @@
 import { Check, CircleDot, Clock, Download, Info, Pause, Play, Trash2, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useService } from '../../hooks/useService'
 import { cn } from '../../lib/cn'
 import type { GrabacionItem } from '../../mocks/recordings'
-import { recordingLibraryService } from '../../services/recordingLibraryService'
+import { recordingLibraryService, recordingService } from '../../services'
+import { mensajeDeError } from '../../services/errores'
 import { useUiStore } from '../../store/uiStore'
 
-/** Pantalla 21: grabaciones del servidor, con reproducción simulada, descarga y eliminación con confirmación. */
+/** Pantalla 21: grabaciones del servidor (TW 19), con reproducción y descarga reales y eliminación con confirmación. */
 export default function Grabaciones() {
   const { serverId = '' } = useParams()
   const notify = useUiStore((s) => s.notify)
   const confirm = useUiStore((s) => s.confirm)
   const { data, loading } = useService(() => recordingLibraryService.getByServer(serverId), [serverId])
 
-  // undefined = la primera grabación suena por defecto (como en el Figma); null = ninguna.
-  const [seleccion, setSeleccion] = useState<string | null | undefined>(undefined)
+  // grabación que está sonando (una a la vez); null = ninguna
+  const [reproduciendoId, setReproduciendoId] = useState<string | null>(null)
   const items: GrabacionItem[] = data?.items ?? []
-  const reproduciendoId = seleccion === undefined ? (items[0]?.id ?? null) : seleccion
+  const audio = useRef<HTMLAudioElement | null>(null)
+
+  // al salir de la pantalla deja de sonar
+  useEffect(() => () => audio.current?.pause(), [])
+
+  // enlace temporal del audio; el servidor revisa que seas miembro del servidor
+  const enlace = async (g: GrabacionItem): Promise<string | null> => {
+    if (!g.servidorId || !g.sesionId) return null
+    try {
+      return await recordingService.url({ servidorId: g.servidorId, sesionId: g.sesionId, grabacionId: g.id })
+    } catch (e) {
+      notify('error', 'No se pudo abrir la grabación', mensajeDeError(e))
+      return null
+    }
+  }
+
+  const alternar = async (g: GrabacionItem) => {
+    if (reproduciendoId === g.id) {
+      audio.current?.pause()
+      setReproduciendoId(null)
+      return
+    }
+    const url = await enlace(g)
+    if (!url) return
+    if (!audio.current) {
+      audio.current = new Audio()
+      audio.current.addEventListener('ended', () => setReproduciendoId(null))
+    }
+    audio.current.src = url
+    try {
+      await audio.current.play()
+      setReproduciendoId(g.id)
+    } catch {
+      notify('error', 'No se pudo reproducir la grabación', 'Inténtalo de nuevo.')
+    }
+  }
+
+  const descargar = async (g: GrabacionItem) => {
+    const url = await enlace(g)
+    // supabase manda el archivo como descarga con este parámetro
+    if (url) window.open(`${url}&download=${encodeURIComponent(`${g.titulo}.webm`)}`, '_blank', 'noopener')
+  }
 
   const eliminar = async (g: GrabacionItem) => {
     const ok = await confirm({
@@ -80,7 +122,7 @@ export default function Grabaciones() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <button
-                            onClick={() => setSeleccion(sonando ? null : g.id)}
+                            onClick={() => void alternar(g)}
                             aria-label={`${sonando ? 'Pausar' : 'Reproducir'} ${g.titulo}`}
                             aria-pressed={sonando}
                             className={cn('flex size-9 shrink-0 items-center justify-center rounded-full transition-colors', sonando ? 'bg-primary text-white hover:bg-primary-active' : 'bg-raised text-fg hover:bg-line')}
@@ -111,7 +153,7 @@ export default function Grabaciones() {
                       <td className="px-4 py-3 text-small tabular-nums">{g.tamano}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => notify('info', 'Descargando grabación', g.titulo)} aria-label={`Descargar ${g.titulo}`} title="Descargar" className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-fg">
+                          <button onClick={() => void descargar(g)} aria-label={`Descargar ${g.titulo}`} title="Descargar" className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-fg">
                             <Download className="size-4" />
                           </button>
                           <button onClick={() => eliminar(g)} aria-label={`Eliminar ${g.titulo}`} title="Eliminar" className="rounded-lg p-2 text-recording transition-colors hover:bg-recording/15">

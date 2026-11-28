@@ -121,5 +121,34 @@ export function iniciarFirebase(env) {
           duracion: duracionTexto(Date.now() - inicio),
         }),
     },
+
+    // metadatos de las grabaciones (TW 19); el archivo vive en supabase storage
+    grabaciones: {
+      guardar: async ({ servidorId, canalId, sesionId, grabacionId, creadorUid, inicio, fin, tamano, ruta, aceptaron, participantes }) => {
+        const canal = await db.doc(`servidores/${servidorId}/canales/${canalId}`).get()
+        const canalNombre = canal.get('nombre') ?? 'Llamada de voz'
+        const batch = db.batch()
+        batch.set(db.doc(`servidores/${servidorId}/sesiones/${sesionId}/grabaciones/${grabacionId}`), {
+          servidorId,
+          sesionId,
+          titulo: `Grabación de ${canalNombre}`,
+          canalNombre,
+          fecha: Timestamp.fromMillis(inicio),
+          duracion: duracionTexto(fin - inicio),
+          creadorUid,
+          tamano,
+          ruta,
+          estado: 'lista',
+          aceptaron,
+          participantes,
+        })
+        batch.update(db.doc(`servidores/${servidorId}/sesiones/${sesionId}`), { grabacion: 'grabada' })
+        await batch.commit()
+      },
+      buscar: async (servidorId, sesionId, grabacionId) => {
+        const snap = await db.doc(`servidores/${servidorId}/sesiones/${sesionId}/grabaciones/${grabacionId}`).get()
+        return snap.exists ? { ruta: snap.get('ruta') } : null
+      },
+    },
   }
 }

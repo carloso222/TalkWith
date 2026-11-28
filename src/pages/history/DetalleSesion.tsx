@@ -27,7 +27,7 @@ export default function DetalleSesion() {
 
   const { data: sesion, loading } = useService(() => sessionService.getById(serverId, sessionId), [serverId, sessionId])
   const { data: segmentos } = useService(() => sessionService.getSegments(serverId, sessionId), [serverId, sessionId])
-  const { data: grabacion } = useService(() => recordingService.getBySession(sessionId), [sessionId])
+  const { data: grabacion } = useService(() => recordingService.getBySession(serverId, sessionId), [serverId, sessionId])
 
   const canal = sesion ? channelService.find(sesion.canalId) : undefined
   useDocumentTitle(canal ? `${canal.nombre} · ${sesion?.inicio}` : 'Sesión')
