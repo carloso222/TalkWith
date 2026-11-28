@@ -4,12 +4,26 @@ import { createClient } from '@supabase/supabase-js'
 export const BUCKET = 'grabaciones'
 
 /**
+ * Solo el origen del proyecto: el panel de Supabase también muestra la dirección de la API de datos
+ * (https://xxxx.supabase.co/rest/v1/), y con esa ruta extra storage responde «Invalid path».
+ */
+export function urlDelProyecto(valor) {
+  const texto = valor?.trim()
+  if (!texto) return null
+  try {
+    return new URL(texto).origin
+  } catch {
+    return null
+  }
+}
+
+/**
  * Archivos de las grabaciones en Supabase Storage. El navegador nunca recibe la llave:
  * el servidor revisa permisos con firebase y solo entrega enlaces firmados de corta duracion.
  * Regresa null si faltan SUPABASE_URL o SUPABASE_SERVICE_KEY (el resto del servidor sigue).
  */
 export function crearAlmacenamiento(env) {
-  const url = env.SUPABASE_URL?.trim()
+  const url = urlDelProyecto(env.SUPABASE_URL)
   const llave = env.SUPABASE_SERVICE_KEY?.trim()
   if (!url || !llave) return null
   const bucket = createClient(url, llave, { auth: { persistSession: false, autoRefreshToken: false } }).storage.from(BUCKET)
