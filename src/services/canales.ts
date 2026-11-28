@@ -103,6 +103,4 @@ export const channelService = {
   mentions: (canalId: string, uid?: string): number =>
     mocks.mensajes.filter((m) => m.canalId === canalId && m.menciones?.includes(uidDe(uid))).length,
   readIds: (): string[] => mocks.canalesLeidos,
-  /** Personas escribiendo ahora mismo en un canal de texto. */
-  typing: (canalId: string): string[] => mocks.escribiendo[canalId] ?? [],
 }

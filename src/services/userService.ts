@@ -2,6 +2,7 @@ import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { useAuthStore } from '../store/authStore'
 import { useDatosStore } from '../store/datosStore'
+import { usePresenciaStore } from '../store/presenciaStore'
 import type { Usuario } from '../types'
 import { aPerfil } from './firestore/convertidores'
 
@@ -13,11 +14,23 @@ function correoDe(uid: string): string {
   return ''
 }
 
+/**
+ * Presencia real (TW 10): si el servidor de socket.io dice que no tiene la app abierta, sale
+ * «desconectado»; si la tiene, se respeta «ausente» y si no, «en línea». Sin dato, el del perfil.
+ */
+function conPresencia(usuario: Usuario): Usuario {
+  const conectado = usePresenciaStore.getState().enLinea[usuario.uid]
+  if (conectado === undefined) return usuario
+  if (!conectado) return { ...usuario, estado: 'desconectado' }
+  return usuario.estado === 'desconectado' ? { ...usuario, estado: 'en-linea' } : usuario
+}
+
 function buscar(uid: string): Usuario | undefined {
   const sesion = useAuthStore.getState().usuario
+  // yo siempre estoy en línea mientras uso la app
   if (sesion && sesion.uid === uid) return sesion
   const perfil = useDatosStore.getState().perfiles[uid]
-  return perfil ? { ...perfil, correo: correoDe(uid) } : undefined
+  return perfil ? conPresencia({ ...perfil, correo: correoDe(uid) }) : undefined
 }
 
 export const userService = {

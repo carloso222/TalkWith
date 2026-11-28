@@ -46,6 +46,9 @@ export function iniciarFirebase(env) {
 
     puedeVerServidor: esMiembro,
 
+    // uids de los miembros de un servidor, para la presencia (TW 10)
+    miembrosDe: async (servidorId) => (await db.collection(`servidores/${servidorId}/miembros`).select().get()).docs.map((d) => d.id),
+
     puedeEntrarCanal: (uid, servidorId, canalId) => esCanalDe(uid, servidorId, canalId, 'voz'),
 
     puedeEscribirCanal: (uid, servidorId, canalId) => esCanalDe(uid, servidorId, canalId, 'texto'),

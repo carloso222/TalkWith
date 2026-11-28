@@ -16,6 +16,7 @@ import type { Miembro, Usuario } from '../../types'
 import { ETIQUETA_ROL, type RolAsignable } from './etiquetasRol'
 import { ConfirmarRetiro, Estado, SelectorRol } from './MiembrosPiezas'
 import Seccion from './Seccion'
+import { usePresenciaStore } from '../../store/presenciaStore'
 
 /**
  * Figma 26 · Miembros (TW 07). La persona propietaria asigna administradores; propietario y
@@ -37,6 +38,8 @@ export default function Miembros() {
 
   // se vuelve a pintar cuando alguien entra o sale de una llamada
   const llamadas = useLlamadasServidor(serverId)
+  // se repinta cuando alguien se conecta o desconecta (TW 10)
+  usePresenciaStore((s) => s.enLinea)
   const enLlamada = new Set(Object.values(llamadas).flatMap((ps) => ps.map((p) => p.uid)))
 
   const q = normalizar(busqueda.trim())
