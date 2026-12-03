@@ -5,7 +5,7 @@ import { useUiStore } from '../../store/uiStore'
 import { esSesionInvalida, manejarError } from '../errores'
 import { aCanal, aMiembro, aServidor, ordenarCanales } from './convertidores'
 import { aApiError } from './errores'
-import { detenerPerfiles, sincronizarPerfiles } from './escuchasPerfiles'
+import { detenerPerfiles, perfilRecibido, sincronizarPerfiles } from './escuchasPerfiles'
 
 /**
  * Escuchas de Firestore que llenan `datosStore`: mis membresías y, por cada servidor,
@@ -47,7 +47,8 @@ function alLlegarPerfil(uid: string): void {
 
 function sincronizarPersonas(): void {
   const uids = new Set(Object.values(datos().miembros).flatMap((m) => Object.keys(m)))
-  if (datos().estado === 'cargando') for (const uid of uids) perfilesEsperando.add(uid)
+  // solo los que aún no responden: una escucha que ya respondió no vuelve a avisar y dejaría la carga colgada
+  if (datos().estado === 'cargando') for (const uid of uids) if (!perfilRecibido(uid)) perfilesEsperando.add(uid)
   sincronizarPerfiles(uids, alLlegarPerfil)
 }
 

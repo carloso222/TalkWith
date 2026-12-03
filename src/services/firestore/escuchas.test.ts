@@ -81,6 +81,18 @@ describe('escuchas de Firestore', () => {
     expect(estado().perfiles.otra.nombre).toBe('otra')
   })
 
+  it('un perfil que ya llegó no se vuelve a esperar cuando otro servidor trae a las mismas personas', () => {
+    iniciarEscuchas('yo')
+    membresias('A', 'B')
+    entregarServidor('A', ['yo', 'otra'])
+    entregarPerfiles(['yo', 'otra'])
+    expect(estado().estado).toBe('cargando')
+
+    // B trae a las mismas dos personas: sus escuchas ya están abiertas y no vuelven a responder
+    entregarServidor('B', ['yo', 'otra'])
+    expect(estado().estado).toBe('listo')
+  })
+
   it('un perfil inexistente cuenta como recibido', () => {
     iniciarEscuchas('yo')
     membresias('A')
