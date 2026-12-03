@@ -22,6 +22,54 @@ Las salas de voz necesitan el servidor de Socket.io de la carpeta `server/` (TW 
 
 Para entrar a la app, ve a `/login` y pulsa **Continuar con Google**, o entra con correo y contraseña (o crea una cuenta con «Crea una»). Para usar correo en el proyecto real, el proveedor **Correo electrónico/contraseña** debe estar activado en Firebase Console > Authentication > Método de acceso.
 
+## Pruebas
+
+| Tipo | Comando | Qué usa |
+|---|---|---|
+| Unitarias y de componentes | `npm test` | Vitest + Testing Library. Simulan Firebase y el socket (no hacen peticiones reales) |
+| Reglas de Firestore | `npm run test:reglas` | Emulador de Firebase (necesita Java 21) |
+| Servidor de Socket.io | `cd server && npm test` | `node --test` |
+| Punta a punta (e2e) | `npm run e2e` | Playwright contra la **API real** (Firebase Auth + Firestore) |
+
+### Pruebas e2e (Playwright)
+
+**Preparación (una sola vez):**
+
+1. `npx playwright install chromium`
+2. Copia `.env.e2e.example` como `.env.e2e` y llénalo con:
+   - La configuración web del proyecto de Firebase.
+   - El correo y la contraseña de los dos usuarios de prueba: un **propietario** y un **miembro**.
+   - `.env.e2e` está en `.gitignore`. En CI esos valores van en GitHub Secrets.
+3. Los dos usuarios de prueba deben existir en Firebase Auth (correo y contraseña) y haber completado su perfil en `/registro` una vez.
+
+**Cómo correrlas:**
+
+```bash
+npm run e2e          # todas, en modo headless
+npm run e2e:ui       # con la interfaz de Playwright
+npm run e2e:reporte  # abre el último reporte HTML
+```
+
+Si `E2E_BASE_URL` está vacía, Playwright levanta la app con Vite en `http://localhost:5174`. La conecta al mismo proyecto de Firebase de `.env.e2e` (las variables del proceso tienen prioridad sobre `.env` y `.env.local`). Para probar un despliegue, pon su URL en `E2E_BASE_URL`.
+
+**Flujos** (carpeta `e2e/`):
+
+| Archivo | Flujo |
+|---|---|
+| `crud-canales.spec.ts` | **CRUD completo.** Inicia sesión **por la interfaz**, crea un canal, lo ve en la lista, lo edita y lo elimina con confirmación (primero cancela). Además revisa en Firestore que cada cambio sí se guardó |
+| `sesion.spec.ts` | **Sesión y redirección.** Sin sesión, una ruta privada manda a `/login` y, al entrar, regresa a esa ruta. Con credenciales inválidas se queda en el login con «Correo o contraseña incorrectos.» y comprueba la respuesta 400 real de Firebase Auth |
+| `permisos.spec.ts` | **Permisos.** El miembro no ve «Configuración del servidor», «Invitar personas» ni «Crear canal», y `/ajustes` le muestra la vista 403. El propietario sirve de control: él sí ve esos botones |
+| `tiempo-real.spec.ts` | **Tiempo real.** Abre dos sesiones a la vez. El propietario crea y borra un canal, y la barra lateral del miembro lo muestra y lo quita sin recargar la página |
+
+**Reglas que siguen:**
+
+- **No se simula la red.** `page.waitForResponse` solo se usa para revisar la respuesta real de Firebase Auth, no para reemplazarla.
+- **Cada prueba crea sus propios datos.** Antes de empezar crea en Firestore un servidor con nombre único (`E2E-<timestamp>`), con su invitación y, si la prueba lo necesita, con el miembro dentro. Al terminar lo borra aunque la prueba falle: borra canales, miembros e invitación, y elimina el servidor con su lápida, como exigen las reglas. Por eso las pruebas pueden correr varias veces seguidas, en paralelo y en cualquier orden. Este código está en `e2e/soporte/api.ts` y `e2e/soporte/fixtures.ts`.
+  - Solo queda la membresía del propietario de cada servidor borrado, porque las reglas no dejan que nadie la borre. Sin el servidor ya no se puede leer.
+- **Login por la API.** `e2e/auth.setup.ts` inicia sesión con el SDK de Firebase desde Node y guarda el `storageState` de cada rol con el usuario en `localStorage`. Al cargar, Firebase Auth lo pasa a IndexedDB. El login por la interfaz se prueba en `crud-canales.spec.ts` y `sesion.spec.ts`.
+- **Todos los flujos corren contra la API real**, incluido el de tiempo real. Las listas de la app se leen en vivo desde Firestore (`onSnapshot`), así que no hace falta el servidor de Socket.io ni el servidor de prueba.
+- **Margen de espera en tiempo real.** Lo que cruza de una sesión a otra se espera hasta 45 s. Firestore lo entrega en unos 150 ms (medido desde Node), pero el canal de streaming del navegador a veces lo retiene de 15 a 30 s.
+
 ## Tecnologías
 
 React 19, TypeScript, Vite, Tailwind CSS 4, React Router, Zustand y lucide-react (los mismos iconos del Figma).

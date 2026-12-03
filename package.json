@@ -8,6 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "e2e:reporte": "playwright show-report",
     "preview": "vite preview",
     "emuladores": "firebase emulators:start --only auth,firestore,storage --project demo-talkwith",
     "sembrar": "node scripts/sembrar.ts",
@@ -25,6 +28,7 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",

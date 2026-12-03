@@ -16,6 +16,13 @@ dist-ssr
 .env
 .env.*
 !.env.example
+!.env.e2e.example
+
+# Playwright (e2e): sesiones guardadas y reportes
+e2e/.auth
+playwright-report
+test-results
+blob-report
 
 # Editor directories and files
 .vscode/*
