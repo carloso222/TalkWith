@@ -6,12 +6,15 @@ import { useLlamadasServidor } from '../../hooks/useLlamadasServidor'
 import { cn } from '../../lib/cn'
 import { rutas } from '../../lib/routes'
 import { channelService, serverService, userService } from '../../services'
+import { useDatosStore } from '../../store/datosStore'
 import Avatar from '../ui/Avatar'
 import InvitarModal from './InvitarModal'
 import UserPanel from './UserPanel'
 
 /** Columna de canales de 260 px (Figma: "Columna de canales"). */
 export default function ChannelSidebar({ serverId }: { serverId: string }) {
+  // se vuelve a pintar con cada cambio de la caché (canales y nombre que llegan en vivo de Firestore)
+  useDatosStore((s) => s.version)
   const servidor = serverService.find(serverId)
   const canales = channelService.listByServer(serverId)
   const texto = canales.filter((c) => c.tipo === 'texto')
