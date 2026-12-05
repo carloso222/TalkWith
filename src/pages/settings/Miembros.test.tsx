@@ -4,7 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('firebase/firestore', async () => (await import('../../test/firestoreMock')).mockFirestore)
-vi.mock('../../lib/firebase', () => ({ db: {}, auth: {} }))
+// el socket pide un token al montar la pantalla; aquí nunca llega a conectarse
+vi.mock('../../lib/firebase', () => ({ db: {}, auth: {}, obtenerTokenSocket: vi.fn(() => new Promise(() => {})), renovarToken: vi.fn() }))
 vi.mock('../../services/authService', () => ({ cerrarSesion: vi.fn() }))
 
 import { ApiError, memberService } from '../../services'
