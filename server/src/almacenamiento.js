@@ -35,9 +35,9 @@ export function crearAlmacenamiento(env) {
       if (error) throw error
       return data.signedUrl
     },
-    // enlace temporal para escuchar o descargar
-    urlDescarga: async (ruta, segundos) => {
-      const { data, error } = await bucket.createSignedUrl(ruta, segundos)
+    // enlace temporal para escuchar o descargar; con nombre se descarga con ese nombre
+    urlDescarga: async (ruta, segundos, nombre) => {
+      const { data, error } = await bucket.createSignedUrl(ruta, segundos, nombre ? { download: nombre } : undefined)
       if (error) throw error
       return data.signedUrl
     },

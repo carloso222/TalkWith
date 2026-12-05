@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { mensajeErrorSocket, obtenerSocket } from '../lib/socket'
 import { horaCorta } from '../lib/time'
 import { messageService } from '../services'
+import { detalleAdjunto, errorAdjunto, subirAdjunto, urlAdjunto } from '../services/adjuntos'
 import { mensajeDeError } from '../services/errores'
 import { desdeSocket, ordenarMensajes, type BorradoSocket, type EdicionSocket, type MensajeSocket } from '../services/mensajes'
 import { useUiStore } from '../store/uiStore'
@@ -23,6 +24,7 @@ function errorDeMensaje(codigo?: string): string {
   if (codigo === 'muy-rapido') return 'Vas muy rápido. Espera unos segundos.'
   if (codigo === 'mensaje-invalido') return 'El mensaje está vacío o es demasiado largo.'
   if (codigo === 'no-existe') return 'Ese mensaje ya no existe.'
+  if (['sin-adjunto', 'sin-archivo', 'muy-grande', 'sin-almacenamiento'].includes(codigo ?? '')) return errorAdjunto(codigo)
   return mensajeErrorSocket(codigo)
 }
 
@@ -149,19 +151,44 @@ export function useCanalTexto(servidorId: string, canalId: string, miUid: string
     }
   }, [servidorId, canalId, intento])
 
-  /** Manda un mensaje. Si no hay conexion, socket.io lo guarda y lo manda al reconectar. */
-  const enviar = (contenido: string) => {
+  /** Manda un mensaje, con un archivo opcional. Si no hay conexion, socket.io lo guarda y lo manda al reconectar. */
+  const enviar = (contenido: string, archivo?: File) => {
     const limpio = contenido.trim()
-    if (!limpio) return
+    if (!limpio && !archivo) return
     const id = `pendiente-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const ahora = new Date()
-    setPendientes((p) => [...p, { mensajeId: id, canalId, autorUid: miUid, contenido: limpio, creadoEn: horaCorta(ahora), creadoMs: ahora.getTime(), enviando: true }])
+    // mientras se sube, el adjunto se ve en el mensaje pendiente
+    const adjunto = archivo ? { tipo: 'archivo' as const, titulo: archivo.name, detalle: `Subiendo… ${detalleAdjunto(archivo)}` } : undefined
+    setPendientes((p) => [...p, { mensajeId: id, canalId, autorUid: miUid, contenido: limpio, creadoEn: horaCorta(ahora), creadoMs: ahora.getTime(), enviando: true, ...(adjunto ? { adjunto } : {}) }])
 
-    obtenerSocket().emit('mensaje:enviar', { servidorId, canalId, contenido: limpio }, (r: Respuesta) => {
+    const mandar = (adjuntoId?: string) => {
+      obtenerSocket().emit('mensaje:enviar', { servidorId, canalId, contenido: limpio, ...(adjuntoId ? { adjunto: adjuntoId } : {}) }, (r: Respuesta) => {
+        setPendientes((p) => p.filter((m) => m.mensajeId !== id))
+        if (r?.ok && r.mensaje) setMensajes((actuales) => juntar(actuales, [desdeSocket(r.mensaje!)]))
+        else notify('error', 'No se envió tu mensaje', errorDeMensaje(r?.error))
+      })
+    }
+
+    if (!archivo) return mandar()
+    // primero se sube el archivo y luego se manda el mensaje con su id
+    subirAdjunto(servidorId, canalId, archivo).then(mandar, (e) => {
       setPendientes((p) => p.filter((m) => m.mensajeId !== id))
-      if (r?.ok && r.mensaje) setMensajes((actuales) => juntar(actuales, [desdeSocket(r.mensaje!)]))
-      else notify('error', 'No se envió tu mensaje', errorDeMensaje(r?.error))
+      notify('error', 'No se envió tu archivo', mensajeDeError(e))
     })
+  }
+
+  /** Descarga el archivo adjunto de un mensaje con un enlace temporal. */
+  const descargar = async (m: Mensaje) => {
+    try {
+      const url = await urlAdjunto(servidorId, canalId, m.mensajeId)
+      const enlace = document.createElement('a')
+      enlace.href = url
+      enlace.download = m.adjunto?.titulo ?? ''
+      enlace.rel = 'noopener'
+      enlace.click()
+    } catch (e) {
+      notify('error', 'No se pudo descargar el archivo', mensajeDeError(e))
+    }
   }
 
   /** Edita uno de mis mensajes. Resuelve true si el servidor lo guardó. */
@@ -195,5 +222,5 @@ export function useCanalTexto(servidorId: string, canalId: string, miUid: string
   }
 
   const todos: MensajeVista[] = [...mensajes, ...pendientes]
-  return { mensajes: todos, cargando, errorCarga, estado, error, enviar, editar, borrar, reintentar }
+  return { mensajes: todos, cargando, errorCarga, estado, error, enviar, descargar, editar, borrar, reintentar }
 }

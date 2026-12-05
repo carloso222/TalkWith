@@ -1,4 +1,4 @@
-import { Copy, Download, FileText, Hash, Link2, Paperclip, Pencil, RefreshCw, Reply, Search, SendHorizontal, Smile, Trash2, Users, WifiOff } from 'lucide-react'
+import { Copy, Download, FileText, Hash, Link2, Paperclip, Pencil, RefreshCw, Reply, Search, SendHorizontal, Smile, Trash2, Users, WifiOff, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import Avatar from '../../components/ui/Avatar'
@@ -11,6 +11,7 @@ import { cn } from '../../lib/cn'
 import { rutas } from '../../lib/routes'
 import { diaMensaje } from '../../lib/time'
 import { userService } from '../../services'
+import { ACCEPT_ADJUNTO, detalleAdjunto, revisarAdjunto } from '../../services/adjuntos'
 import { useAuthStore } from '../../store/authStore'
 import { useUiStore } from '../../store/uiStore'
 import type { Canal, Mensaje } from '../../types'
@@ -39,6 +40,9 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
   // mensaje que estoy editando (solo uno a la vez)
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const entrada = useRef<HTMLInputElement>(null)
+  // archivo elegido con el clip, se manda junto con el siguiente mensaje
+  const [archivo, setArchivo] = useState<File | null>(null)
+  const inputArchivo = useRef<HTMLInputElement>(null)
   const lista = useAutoScroll<HTMLDivElement>(mensajes.length)
 
   // Quién está escribiendo en este canal, en tiempo real (TW 10).
@@ -58,11 +62,21 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     const contenido = texto.trim()
-    if (!contenido || !usuario) return
-    chat.enviar(contenido)
+    if ((!contenido && !archivo) || !usuario) return
+    chat.enviar(contenido, archivo ?? undefined)
     escritura.terminar()
     setTexto('')
+    setArchivo(null)
     if (chat.estado !== 'conectado') notify('info', 'Mensaje en espera', 'Se enviará en cuanto vuelva la conexión.')
+  }
+
+  // revisa tipo y tamano antes de aceptarlo
+  const elegirArchivo = (f: File | undefined) => {
+    if (!f) return
+    const error = revisarAdjunto(f)
+    if (error) return notify('error', 'No se puede adjuntar el archivo', error)
+    setArchivo(f)
+    entrada.current?.focus()
   }
 
   const responder = (m: Mensaje) => {
@@ -159,6 +173,7 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
                     }}
                     onCancelar={terminarEdicion}
                     onBorrar={() => chat.borrar(m.mensajeId)}
+                    onDescargar={() => void chat.descargar(m)}
                   />
                 </Fragment>
               )
@@ -179,10 +194,33 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
               </>
             )}
           </p>
+          {archivo && (
+            <div className="mb-2 flex max-w-[380px] items-center gap-3 rounded-xl border border-line bg-panel p-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-accent"><FileText className="size-[18px]" /></span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-small font-medium">{archivo.name}</span>
+                <span className="text-caption text-muted">{detalleAdjunto(archivo)}</span>
+              </span>
+              <button type="button" onClick={() => setArchivo(null)} className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg" aria-label="Quitar archivo">
+                <X className="size-4" />
+              </button>
+            </div>
+          )}
           <form onSubmit={enviar} className="flex h-[52px] items-center gap-2 rounded-xl border border-line bg-raised pr-2 pl-3 focus-within:border-primary/70">
-            <button type="button" onClick={() => notify('info', 'Adjuntar archivo', 'Los adjuntos se habilitan en la siguiente entrega.')} className="rounded-lg p-1.5 text-muted hover:text-fg" aria-label="Adjuntar archivo">
+            <button type="button" onClick={() => inputArchivo.current?.click()} className="rounded-lg p-1.5 text-muted hover:text-fg" aria-label="Adjuntar archivo">
               <Paperclip className="size-5" />
             </button>
+            {/* se limpia el value para poder elegir el mismo archivo otra vez */}
+            <input
+              ref={inputArchivo}
+              type="file"
+              accept={ACCEPT_ADJUNTO}
+              className="hidden"
+              onChange={(e) => {
+                elegirArchivo(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
             <input
               ref={entrada}
               value={texto}
@@ -195,7 +233,7 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
             <button type="button" className="rounded-lg p-1.5 text-muted hover:text-fg" aria-label="Emoji">
               <Smile className="size-5" />
             </button>
-            <button type="submit" disabled={!texto.trim()} className={cn('flex size-9 items-center justify-center rounded-lg bg-primary text-white transition-opacity hover:bg-primary/90 disabled:opacity-60', reconectando && 'opacity-50')} aria-label="Enviar">
+            <button type="submit" disabled={!texto.trim() && !archivo} className={cn('flex size-9 items-center justify-center rounded-lg bg-primary text-white transition-opacity hover:bg-primary/90 disabled:opacity-60', reconectando && 'opacity-50')} aria-label="Enviar">
               <SendHorizontal className="size-[18px]" />
             </button>
           </form>
@@ -219,10 +257,11 @@ interface PropsFila {
   onGuardar: (contenido: string) => Promise<void> | void
   onCancelar: () => void
   onBorrar: () => Promise<boolean>
+  onDescargar: () => void
 }
 
 /** Un mensaje del canal. */
-function FilaMensaje({ mensaje: m, continua, miUid, soyGestor, editando, onResponder, onEditar, onGuardar, onCancelar, onBorrar }: PropsFila) {
+function FilaMensaje({ mensaje: m, continua, miUid, soyGestor, editando, onResponder, onEditar, onGuardar, onCancelar, onBorrar, onDescargar }: PropsFila) {
   const autor = userService.find(m.autorUid)
   const notify = useUiStore((s) => s.notify)
   const confirm = useUiStore((s) => s.confirm)
@@ -265,7 +304,7 @@ function FilaMensaje({ mensaje: m, continua, miUid, soyGestor, editando, onRespo
         )}
         {editando ? (
           <EditorMensaje inicial={m.contenido} onGuardar={onGuardar} onCancelar={onCancelar} />
-        ) : (
+        ) : (m.contenido || m.enviando || m.editadoMs) && (
           <p className="text-body break-words">
             <ContenidoConMenciones texto={m.contenido} />
             {m.editadoMs && (
@@ -283,9 +322,11 @@ function FilaMensaje({ mensaje: m, continua, miUid, soyGestor, editando, onRespo
               <span className="truncate text-small font-medium">{m.adjunto.titulo}</span>
               <span className="text-caption text-muted">{m.adjunto.detalle}</span>
             </span>
-            <button onClick={() => notify('info', `Descargando ${m.adjunto!.titulo}`, 'Descarga simulada: no se transfirió ningún archivo.')} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-fg" aria-label={`Descargar ${m.adjunto.titulo}`}>
-              <Download className="size-[18px]" />
-            </button>
+            {!m.enviando && (
+              <button onClick={onDescargar} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-fg" aria-label={`Descargar ${m.adjunto.titulo}`}>
+                <Download className="size-[18px]" />
+              </button>
+            )}
           </div>
         )}
         {m.adjunto?.tipo === 'enlace' && (

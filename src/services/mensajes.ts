@@ -1,7 +1,7 @@
 import { collection, getDocs, limit, orderBy, query, type DocumentSnapshot } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { horaCorta } from '../lib/time'
-import type { Mensaje } from '../types'
+import type { Adjunto, Mensaje } from '../types'
 import { aApiError } from './firestore/errores'
 
 // el chat carga los ultimos mensajes del canal
@@ -15,6 +15,7 @@ export interface MensajeSocket {
   autorUid: string
   contenido: string
   creadoMs: number
+  adjunto?: Adjunto
 }
 
 /** Edición que reparte el servidor (`mensaje:editado`). */
@@ -35,14 +36,23 @@ export interface BorradoSocket {
 
 const texto = (valor: unknown) => (typeof valor === 'string' ? valor : '')
 
+// solo lo que se muestra del adjunto (la ruta del archivo se queda en el servidor)
+function aAdjunto(a: unknown): Adjunto | undefined {
+  const d = a as Partial<Adjunto> | null | undefined
+  if (!d || d.tipo !== 'archivo' || typeof d.titulo !== 'string') return undefined
+  return { tipo: 'archivo', titulo: d.titulo, detalle: texto(d.detalle) }
+}
+
 export function desdeSocket(m: MensajeSocket): Mensaje {
-  return { mensajeId: m.mensajeId, canalId: m.canalId, autorUid: m.autorUid, contenido: m.contenido, creadoMs: m.creadoMs, creadoEn: horaCorta(new Date(m.creadoMs)) }
+  const adjunto = aAdjunto(m.adjunto)
+  return { mensajeId: m.mensajeId, canalId: m.canalId, autorUid: m.autorUid, contenido: m.contenido, creadoMs: m.creadoMs, creadoEn: horaCorta(new Date(m.creadoMs)), ...(adjunto ? { adjunto } : {}) }
 }
 
 function aMensaje(snap: DocumentSnapshot, canalId: string): Mensaje {
   const d = snap.data() ?? {}
   const creadoMs = d.creadoEn?.toMillis ? d.creadoEn.toMillis() : 0
   const editadoMs = d.editadoEn?.toMillis ? d.editadoEn.toMillis() : undefined
+  const adjunto = aAdjunto(d.adjunto)
   return {
     mensajeId: snap.id,
     canalId,
@@ -51,6 +61,7 @@ function aMensaje(snap: DocumentSnapshot, canalId: string): Mensaje {
     creadoMs,
     creadoEn: creadoMs ? horaCorta(new Date(creadoMs)) : '',
     ...(editadoMs ? { editadoMs } : {}),
+    ...(adjunto ? { adjunto } : {}),
   }
 }
 

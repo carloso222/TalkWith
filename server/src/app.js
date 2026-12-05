@@ -25,6 +25,28 @@ const VENTANA_MENSAJES_MS = 10000
 const MAX_SENAL = 20000
 const TIPOS_SENAL = ['oferta', 'respuesta', 'candidato']
 
+// tamano maximo de un archivo adjunto en el chat (igual que el frontend)
+const MAX_ADJUNTO_BYTES = 25 * 1024 * 1024
+// extensiones que se pueden adjuntar (sin svg ni html porque pueden traer scripts)
+const EXTENSIONES_ADJUNTO = [
+  'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic',
+  'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'txt', 'csv', 'md', 'json',
+  'zip', 'rar', '7z',
+  'mp3', 'wav', 'ogg', 'm4a',
+  'mp4', 'mov', 'webm',
+]
+// tiempo que un adjunto subido espera a que se mande su mensaje
+const ESPERA_ADJUNTO_MS = 15 * 60 * 1000
+
+// extension en minusculas de un nombre de archivo, o '' si no tiene
+const extensionDe = (nombre) => (nombre.includes('.') ? nombre.split('.').pop().toLowerCase() : '')
+
+// "2.3 MB" o "850 KB", para el detalle del adjunto
+function tamanoTexto(bytes) {
+  const mb = 1024 * 1024
+  return bytes >= mb ? `${(bytes / mb).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
 // ids de firestore que aceptamos (letras, numeros, guion y guion bajo)
 const esId = (valor) => typeof valor === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(valor)
 
@@ -67,6 +89,9 @@ export function crearServidor({
 
   // grabaciones que terminaron y esperan su archivo (TW 19): archivo -> datos para los metadatos
   const terminadas = new Map()
+
+  // adjuntos ya subidos que esperan su mensaje: id -> { uid, servidorId, canalId, nombre, ruta, vence }
+  const adjuntosPendientes = new Map()
 
   // ---------- presencia (TW 10) ----------
   // uid -> { sockets: Set de ids, temporizador } de quien tiene la app abierta
@@ -509,6 +534,52 @@ export function crearServidor({
       }
     })
 
+    // ---------- archivos adjuntos del chat ----------
+
+    // enlace firmado para subir un adjunto; el servidor decide la ruta, el navegador no
+    socket.on('adjunto:subida', async (datos, fn) => {
+      const responder = respuesta(fn)
+      const { servidorId, canalId } = datos ?? {}
+      const nombre = typeof datos?.nombre === 'string' ? datos.nombre.trim() : ''
+      const tamano = Number(datos?.tamano)
+      if (!esId(servidorId) || !esId(canalId) || !nombre || nombre.length > 200) return responder({ ok: false, error: 'datos-invalidos' })
+      const extension = extensionDe(nombre)
+      if (!EXTENSIONES_ADJUNTO.includes(extension)) return responder({ ok: false, error: 'tipo-no-permitido' })
+      if (!(tamano > 0) || tamano > MAX_ADJUNTO_BYTES) return responder({ ok: false, error: 'muy-grande' })
+      if (!almacenamiento) return responder({ ok: false, error: 'sin-almacenamiento' })
+      try {
+        if (!(await permisoTexto(servidorId, canalId))) return responder({ ok: false, error: 'sin-permiso' })
+        // limpia los adjuntos que nunca se mandaron
+        const ahora = Date.now()
+        for (const [clave, p] of adjuntosPendientes) if (p.vence < ahora) adjuntosPendientes.delete(clave)
+        const id = randomUUID()
+        const ruta = `adjuntos/${servidorId}/${canalId}/${id}.${extension}`
+        const url = await almacenamiento.urlSubida(ruta)
+        adjuntosPendientes.set(id, { uid, servidorId, canalId, nombre, ruta, vence: ahora + ESPERA_ADJUNTO_MS })
+        responder({ ok: true, id, url })
+      } catch (e) {
+        registrarError('crear el enlace del adjunto')(e)
+        responder({ ok: false, error: 'error-servidor' })
+      }
+    })
+
+    // enlace temporal para descargar un adjunto, solo para quien puede ver el canal
+    socket.on('adjunto:url', async (datos, fn) => {
+      const responder = respuesta(fn)
+      const { servidorId, canalId, mensajeId } = datos ?? {}
+      if (!esId(servidorId) || !esId(canalId) || !esId(mensajeId)) return responder({ ok: false, error: 'datos-invalidos' })
+      if (!almacenamiento || !mensajes.adjunto) return responder({ ok: false, error: 'sin-almacenamiento' })
+      try {
+        if (!(await permisoTexto(servidorId, canalId))) return responder({ ok: false, error: 'sin-permiso' })
+        const adjunto = await mensajes.adjunto({ servidorId, canalId, mensajeId })
+        if (!adjunto?.ruta) return responder({ ok: false, error: 'no-existe' })
+        responder({ ok: true, url: await almacenamiento.urlDescarga(adjunto.ruta, VIGENCIA_DESCARGA_S, adjunto.titulo) })
+      } catch (e) {
+        registrarError('crear el enlace del adjunto')(e)
+        responder({ ok: false, error: 'error-servidor' })
+      }
+    })
+
     socket.on('canal:entrar', async (datos, responder) => {
       if (typeof responder !== 'function') return
       const servidorId = datos?.servidorId
@@ -540,14 +611,34 @@ export function crearServidor({
       const servidorId = datos?.servidorId
       const canalId = datos?.canalId
       const contenido = typeof datos?.contenido === 'string' ? datos.contenido.trim() : ''
+      // id del adjunto que se subio antes con adjunto:subida (opcional)
+      const adjuntoId = datos?.adjunto
       if (!esId(servidorId) || !esId(canalId)) return responder({ ok: false, error: 'datos-invalidos' })
-      if (!contenido || contenido.length > MAX_MENSAJE) return responder({ ok: false, error: 'mensaje-invalido' })
+      // con adjunto el texto puede ir vacio
+      if ((!contenido && !adjuntoId) || contenido.length > MAX_MENSAJE) return responder({ ok: false, error: 'mensaje-invalido' })
       if (muyRapido()) return responder({ ok: false, error: 'muy-rapido' })
 
       try {
         if (!(await permisoTexto(servidorId, canalId))) return responder({ ok: false, error: 'sin-permiso' })
-        const guardado = await mensajes.guardar({ servidorId, canalId, autorUid: uid, contenido })
-        const mensaje = { mensajeId: guardado.mensajeId, servidorId, canalId, autorUid: uid, contenido, creadoMs: guardado.creadoMs }
+
+        let adjunto = null
+        let rutaAdjunto = null
+        if (adjuntoId) {
+          const p = typeof adjuntoId === 'string' ? adjuntosPendientes.get(adjuntoId) : null
+          // el adjunto tiene que ser mio, de este canal y no estar vencido
+          if (!p || p.uid !== uid || p.servidorId !== servidorId || p.canalId !== canalId || p.vence < Date.now()) return responder({ ok: false, error: 'sin-adjunto' })
+          if (!almacenamiento) return responder({ ok: false, error: 'sin-almacenamiento' })
+          // se revisa el tamano real de lo que se subio
+          const tamano = await almacenamiento.tamano(p.ruta)
+          if (!tamano) return responder({ ok: false, error: 'sin-archivo' })
+          if (tamano > MAX_ADJUNTO_BYTES) return responder({ ok: false, error: 'muy-grande' })
+          adjuntosPendientes.delete(adjuntoId)
+          adjunto = { tipo: 'archivo', titulo: p.nombre, detalle: `${extensionDe(p.nombre).toUpperCase()} · ${tamanoTexto(tamano)}` }
+          rutaAdjunto = p.ruta
+        }
+
+        const guardado = await mensajes.guardar({ servidorId, canalId, autorUid: uid, contenido, ...(adjunto ? { adjunto: { ...adjunto, ruta: rutaAdjunto } } : {}) })
+        const mensaje = { mensajeId: guardado.mensajeId, servidorId, canalId, autorUid: uid, contenido, creadoMs: guardado.creadoMs, ...(adjunto ? { adjunto } : {}) }
         if (socket.data.canalTexto === `${servidorId}/${canalId}`) avisarEscritura(false)
         io.to(`texto:${servidorId}/${canalId}`).emit('mensaje:nuevo', mensaje)
         responder({ ok: true, mensaje })

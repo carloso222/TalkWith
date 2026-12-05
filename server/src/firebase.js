@@ -55,11 +55,18 @@ export function iniciarFirebase(env) {
 
     // el servidor guarda los mensajes y les pone la hora, asi todos los ven en el mismo orden
     mensajes: {
-      guardar: async ({ servidorId, canalId, autorUid, contenido }) => {
+      guardar: async ({ servidorId, canalId, autorUid, contenido, adjunto }) => {
         const creadoEn = Timestamp.now()
         const ref = db.collection(`servidores/${servidorId}/canales/${canalId}/mensajes`).doc()
-        await ref.set({ servidorId, canalId, autorUid, contenido, creadoEn, terminos: terminos(contenido) })
+        await ref.set({ servidorId, canalId, autorUid, contenido, creadoEn, terminos: terminos(contenido), ...(adjunto ? { adjunto } : {}) })
         return { mensajeId: ref.id, creadoMs: creadoEn.toMillis() }
+      },
+
+      // ruta y nombre del archivo adjunto de un mensaje, o null si no tiene
+      adjunto: async ({ servidorId, canalId, mensajeId }) => {
+        const snap = await db.doc(`servidores/${servidorId}/canales/${canalId}/mensajes/${mensajeId}`).get()
+        const adjunto = snap.exists ? snap.get('adjunto') : null
+        return adjunto?.ruta ? { ruta: adjunto.ruta, titulo: adjunto.titulo } : null
       },
 
       // solo el autor, y mientras siga siendo miembro; tambien actualiza los terminos de busqueda
