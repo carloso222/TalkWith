@@ -88,7 +88,7 @@ export default function InvitarModal({ servidorId, open, onClose }: { servidorId
           </Button>
         </div>
         {error ? (
-          <p role="alert" className="text-caption text-recording">{error}</p>
+          <p role="alert" className="text-caption text-recording-fg">{error}</p>
         ) : (
           invitacion && !cargando && <p className="text-caption text-muted">Vence en {invitacion.expiraEn}.</p>
         )}
@@ -97,7 +97,7 @@ export default function InvitarModal({ servidorId, open, onClose }: { servidorId
         type="button"
         onClick={() => void crear()}
         disabled={cargando}
-        className="flex items-center gap-1.5 self-start text-small text-primary hover:underline disabled:opacity-50"
+        className="flex items-center gap-1.5 self-start text-small text-accent hover:underline disabled:opacity-50"
       >
         <RefreshCw className="size-3.5" /> Generar enlace nuevo
       </button>

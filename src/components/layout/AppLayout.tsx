@@ -3,6 +3,7 @@ import { channelService, serverService } from '../../services'
 import ChannelSidebar from './ChannelSidebar'
 import DemoPanel from './DemoPanel'
 import HomeSidebar from './HomeSidebar'
+import PanelLateral from './PanelLateral'
 import ServerBar from './ServerBar'
 import TopBar from './TopBar'
 
@@ -36,8 +37,10 @@ export default function AppLayout() {
 
   return (
     <div className="flex h-full overflow-hidden">
-      <ServerBar />
-      {serverId ? <ChannelSidebar serverId={serverId} /> : <HomeSidebar />}
+      <PanelLateral>
+        <ServerBar />
+        {serverId ? <ChannelSidebar serverId={serverId} /> : <HomeSidebar />}
+      </PanelLateral>
       <main className="flex min-w-0 flex-1 flex-col bg-base">
         {/* Los canales dibujan su propio encabezado; el resto usa la barra superior común. */}
         {!enCanal && <TopBar seccion={seccion} detalle={detalle === seccion ? undefined : detalle} />}

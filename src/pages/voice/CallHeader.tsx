@@ -1,4 +1,5 @@
 import { Captions, Clock, Headphones, MoreHorizontal, PanelRight, SignalHigh } from 'lucide-react'
+import BotonMenu from '../../components/layout/BotonMenu'
 import { cn } from '../../lib/cn'
 
 interface Props {
@@ -15,16 +16,17 @@ const botonIcono = 'rounded-lg p-2 text-muted transition-colors hover:bg-raised 
 /** Encabezado de la sala: nombre, estado de conexión, cronómetro y atajos (Figma 12). */
 export default function CallHeader({ nombre, tiempo, subtitulos, onSubtitulos, panelAbierto, onPanel }: Props) {
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line px-4">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line px-3 md:gap-4 md:px-4">
+      <BotonMenu />
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <Headphones className="size-[18px] shrink-0 text-muted" />
         <h1 className="truncate text-subtitle font-semibold">{nombre}</h1>
-        <span className="flex items-center gap-1.5 rounded-full bg-online/15 px-2.5 py-0.5 text-caption font-medium text-online">
+        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-online/15 px-2.5 py-0.5 text-caption font-medium text-online">
           <span className="size-1.5 rounded-full bg-online" />
           Conectado
         </span>
-        <span className="h-4 w-px bg-line" aria-hidden />
-        <span className="flex items-center gap-1.5 text-small tabular-nums" aria-label="Duración de la llamada">
+        <span className="hidden h-4 w-px bg-line sm:block" aria-hidden />
+        <span className="flex shrink-0 items-center gap-1.5 text-small tabular-nums" aria-label="Duración de la llamada">
           <Clock className="size-4 text-muted" />
           {tiempo}
         </span>
@@ -34,7 +36,7 @@ export default function CallHeader({ nombre, tiempo, subtitulos, onSubtitulos, p
         </span>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <button onClick={onSubtitulos} aria-pressed={subtitulos} aria-label="Subtítulos en pantalla" title="Subtítulos" className={cn(botonIcono, subtitulos && 'bg-raised text-fg')}>
           <Captions className="size-[18px]" />
         </button>

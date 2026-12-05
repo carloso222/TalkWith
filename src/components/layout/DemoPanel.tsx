@@ -64,8 +64,8 @@ export default function DemoPanel() {
             <p className="text-caption text-muted">Ejemplos de notificación</p>
             <div className="flex gap-1.5">
               <button onClick={() => notify('exito', 'Servidor creado correctamente', 'Club de Diseño UX ya está listo.')} className="flex-1 rounded-lg bg-online/15 py-1.5 text-caption text-online">Éxito</button>
-              <button onClick={() => notify('info', 'Enlace de invitación copiado')} className="flex-1 rounded-lg bg-primary/15 py-1.5 text-caption text-primary">Info</button>
-              <button onClick={() => notify('error', 'No se pudo subir la imagen', 'El archivo supera los 5 MB.')} className="flex-1 rounded-lg bg-recording/15 py-1.5 text-caption text-recording">Error</button>
+              <button onClick={() => notify('info', 'Enlace de invitación copiado')} className="flex-1 rounded-lg bg-primary/15 py-1.5 text-caption text-accent">Info</button>
+              <button onClick={() => notify('error', 'No se pudo subir la imagen', 'El archivo supera los 5 MB.')} className="flex-1 rounded-lg bg-recording/15 py-1.5 text-caption text-recording-fg">Error</button>
             </div>
           </div>
           <button onClick={() => { logout(); navigate(rutas.login) }} className="rounded-lg border border-line py-1.5 text-caption hover:bg-raised">Cerrar sesión</button>

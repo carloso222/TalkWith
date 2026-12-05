@@ -35,7 +35,7 @@ export default function UserPanel() {
         title={silenciado ? 'Activar micrófono' : 'Silenciar micrófono'}
         aria-pressed={silenciado}
       >
-        {silenciado ? <MicOff className="size-[18px] text-recording" /> : <Mic className="size-[18px]" />}
+        {silenciado ? <MicOff className="size-[18px] text-recording-fg" /> : <Mic className="size-[18px]" />}
       </button>
       <button
         onClick={alternarEnsordecido}
@@ -44,7 +44,7 @@ export default function UserPanel() {
         title={ensordecido ? 'Activar audio' : 'Ensordecer (no escuchas a nadie y tu micrófono se apaga)'}
         aria-pressed={ensordecido}
       >
-        {ensordecido ? <HeadphoneOff className="size-[18px] text-recording" /> : <Headphones className="size-[18px]" />}
+        {ensordecido ? <HeadphoneOff className="size-[18px] text-recording-fg" /> : <Headphones className="size-[18px]" />}
       </button>
       <Link to={rutas.perfil} className={claseBoton} aria-label="Ajustes de usuario" title="Ajustes de usuario"><Settings className="size-[18px]" /></Link>
     </div>

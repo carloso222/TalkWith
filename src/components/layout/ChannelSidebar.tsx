@@ -31,7 +31,7 @@ export default function ChannelSidebar({ serverId }: { serverId: string }) {
   const marcarVisto = (id: string) => setVistos((v) => (v.includes(id) ? v : [...v, id]))
 
   return (
-    <aside className="flex w-[260px] shrink-0 flex-col bg-panel">
+    <aside className="flex w-[260px] min-w-0 shrink flex-col bg-panel">
       <header className="flex h-14 items-center justify-between border-b border-line px-4">
         <h2 className="truncate text-subtitle font-semibold">{servidor?.nombre}</h2>
         <div className="flex items-center gap-0.5 text-muted">
@@ -78,7 +78,7 @@ export default function ChannelSidebar({ serverId }: { serverId: string }) {
               <div key={p.uid} className={cn('flex h-[30px] items-center gap-2 pr-2 pl-[34px] text-small text-muted', p.reconectando && 'opacity-50')}>
                 <Avatar uid={p.uid} size="xs" />
                 <span className="flex-1 truncate">{userService.find(p.uid)?.nombre}</span>
-                {p.silenciado && <MicOff className="size-3.5 text-recording" aria-label="Silenciado" />}
+                {p.silenciado && <MicOff className="size-3.5 text-recording-fg" aria-label="Silenciado" />}
               </div>
             ))}
           </div>
