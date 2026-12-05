@@ -38,7 +38,7 @@ export default function Servidores() {
   const activos = lista.filter((s) => serverService.summary(s.servidorId).enLlamada > 0).length
 
   return (
-    <div className="flex flex-col gap-6 px-12 pt-9 pb-8">
+    <div className="flex flex-col gap-6 px-4 pt-6 pb-8 md:px-12 md:pt-9">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-title font-bold tracking-tight">Tus servidores</h1>
@@ -77,7 +77,7 @@ export default function Servidores() {
 
       {error && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-recording/40 bg-recording/5 px-6 py-12 text-center">
-          <AlertTriangle className="size-7 text-recording" />
+          <AlertTriangle className="size-7 text-recording-fg" />
           <p className="font-medium">No pudimos cargar tus servidores</p>
           <p className="text-small text-muted">{error}</p>
           <Button variant="secundario" size="sm" onClick={recargar}>Reintentar</Button>

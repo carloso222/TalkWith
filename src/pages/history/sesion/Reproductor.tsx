@@ -165,7 +165,7 @@ function ReproductorAudio({ sesion, grabacion, segmentos, inicio = 0 }: Props & 
             <p className="text-caption text-muted">
               Grabó {autor?.nombre} · {grabacion.tamano} · {grabacion.aceptaron} de {grabacion.participantes} aceptaron
             </p>
-            {errorAudio && <p className="text-caption text-recording">{errorAudio}</p>}
+            {errorAudio && <p className="text-caption text-recording-fg">{errorAudio}</p>}
             {url && <audio ref={audioRef} src={url} preload="metadata" className="hidden" />}
           </div>
           <div ref={refMenu} className="relative">
@@ -177,7 +177,7 @@ function ReproductorAudio({ sesion, grabacion, segmentos, inicio = 0 }: Props & 
                 <button role="menuitem" onClick={descargar} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-small hover:bg-raised">
                   <Download className="size-4 text-muted" /> Descargar audio
                 </button>
-                <button role="menuitem" onClick={eliminar} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-small text-recording hover:bg-recording/10">
+                <button role="menuitem" onClick={eliminar} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-small text-recording-fg hover:bg-recording/10">
                   <Trash2 className="size-4" /> Eliminar grabación
                 </button>
               </div>

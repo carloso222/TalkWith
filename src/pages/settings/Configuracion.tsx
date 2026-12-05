@@ -45,8 +45,8 @@ export default function Configuracion({ seccion }: { seccion: SeccionConfig }) {
 
   if (!servidor) return null
   return (
-    <div className="flex min-h-full items-center justify-center bg-base px-6 py-6 xl:px-[60px]">
-      <div className="relative flex h-[min(780px,calc(100vh-48px))] w-full max-w-[1120px] rounded-2xl border border-line bg-panel shadow-high">
+    <div className="flex min-h-full items-center justify-center bg-base px-3 py-3 md:px-6 md:py-6 xl:px-[60px]">
+      <div className="relative flex w-full flex-col md:h-[min(780px,calc(100vh-48px))] md:flex-row max-w-[1120px] rounded-2xl border border-line bg-panel shadow-high">
         {/* Cerrar: a la derecha del panel en pantallas anchas, dentro de él en las angostas. */}
         <div className="absolute top-3 right-3 z-10 flex flex-col items-center gap-1.5 xl:top-0 xl:right-auto xl:left-full xl:ml-5">
           <button onClick={cerrar} className="flex size-10 items-center justify-center rounded-full border border-line bg-base text-muted transition-colors hover:bg-raised hover:text-fg" aria-label="Cerrar configuración">
@@ -55,7 +55,7 @@ export default function Configuracion({ seccion }: { seccion: SeccionConfig }) {
           <span className="text-caption text-muted">Esc</span>
         </div>
 
-        <nav aria-label="Secciones de configuración" className="flex w-[264px] shrink-0 flex-col rounded-l-2xl border-r border-line bg-base/40 px-3 pt-6 pb-6">
+        <nav aria-label="Secciones de configuración" className="flex w-full shrink-0 flex-col rounded-t-2xl border-b border-line md:w-[264px] md:rounded-t-none md:rounded-l-2xl md:border-r md:border-b-0 bg-base/40 px-3 pt-6 pb-6">
           <div className="mb-3 flex items-center gap-3 px-2">
             <ServerIcon servidor={servidor} size={40} />
             <div className="flex min-w-0 flex-col">
@@ -78,14 +78,14 @@ export default function Configuracion({ seccion }: { seccion: SeccionConfig }) {
           {/* solo la persona propietaria puede eliminar el servidor */}
           <Can roles={['propietario']} serverId={serverId}>
             <div className="mt-auto border-t border-line pt-3">
-              <NavLink to={rutas.ajustes(serverId, 'eliminar')} className={({ isActive }) => cn('flex h-10 items-center gap-3 rounded-lg px-3 text-small text-recording transition-colors hover:bg-recording/10', isActive && 'bg-recording/10 font-medium')}>
+              <NavLink to={rutas.ajustes(serverId, 'eliminar')} className={({ isActive }) => cn('flex h-10 items-center gap-3 rounded-lg px-3 text-small text-recording-fg transition-colors hover:bg-recording/10', isActive && 'bg-recording/10 font-medium')}>
                 <Trash2 className="size-[18px]" /> Eliminar servidor
               </NavLink>
             </div>
           </Can>
         </nav>
 
-        <section className="min-w-0 flex-1 overflow-hidden rounded-r-2xl">
+        <section className="min-w-0 flex-1 overflow-hidden md:rounded-r-2xl">
           <Vista key={seccion} />
         </section>
       </div>

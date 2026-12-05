@@ -61,7 +61,7 @@ export default function General() {
       descripcion="Así verán tu servidor las personas a las que invites."
       pie={
         cambios && (
-          <div className="flex shrink-0 items-center justify-between gap-4 border-t border-line px-10 py-4">
+          <div className="flex shrink-0 items-center flex-wrap justify-between gap-4 border-t border-line px-4 py-4 md:px-10">
             <p className="flex items-center gap-2.5 text-small">
               <AlertCircle className="size-[18px] text-warning" /> Tienes cambios sin guardar
             </p>

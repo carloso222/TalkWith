@@ -113,10 +113,10 @@ export default function Busqueda() {
   }
 
   return (
-    <div className="flex min-h-full justify-center px-6 py-8">
+    <div className="flex min-h-full justify-center px-3 py-4 md:px-6 md:py-8">
       <div className="flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-high">
         {/* Campo de búsqueda */}
-        <div className="flex items-center gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-line px-5 py-4 focus-within:border-primary">
           {loading && consulta ? <Loader2 className="size-5 shrink-0 animate-spin text-muted" /> : <Search className="size-5 shrink-0 text-muted" />}
           <input
             ref={input}
@@ -171,7 +171,7 @@ export default function Busqueda() {
               </button>
             ))}
             {hayFiltros && (
-              <button onClick={quitarFiltros} className="ml-auto text-caption text-primary hover:underline">
+              <button onClick={quitarFiltros} className="ml-auto text-caption text-accent hover:underline">
                 Quitar filtros
               </button>
             )}

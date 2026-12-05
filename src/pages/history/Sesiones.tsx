@@ -58,7 +58,7 @@ function HistorialServidor({ serverId }: { serverId: string }) {
   const visibles = filtrando ? sesiones : sesiones.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
 
   return (
-    <div className="flex flex-col gap-6 px-12 pt-9 pb-8">
+    <div className="flex flex-col gap-6 px-4 pt-6 pb-8 md:px-12 md:pt-9">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-title font-bold tracking-tight">Historial de sesiones</h1>

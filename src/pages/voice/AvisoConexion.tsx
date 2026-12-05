@@ -23,7 +23,7 @@ export default function AvisoConexion({ estado, error, onReintentar }: { estado:
       role={esperando ? 'status' : 'alert'}
       className={`mx-6 mt-4 flex items-center gap-3 rounded-xl border px-4 py-3 ${esperando ? 'border-primary/40 bg-primary/10' : 'border-recording/40 bg-recording/10'}`}
     >
-      {esperando ? <Loader2 className="size-5 shrink-0 animate-spin text-primary" /> : <WifiOff className="size-5 shrink-0 text-recording" />}
+      {esperando ? <Loader2 className="size-5 shrink-0 animate-spin text-accent" /> : <WifiOff className="size-5 shrink-0 text-recording-fg" />}
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="text-small font-medium">{titulo}</p>
         <p className="text-caption text-muted">{texto}</p>

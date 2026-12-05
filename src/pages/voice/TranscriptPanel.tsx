@@ -29,7 +29,7 @@ export default function TranscriptPanel({ segmentos, seleccionadoId, onSeleccion
   }, [segmentos.length])
 
   return (
-    <aside aria-label="Transcripción en vivo" className="flex w-[360px] shrink-0 flex-col border-l border-line bg-base">
+    <aside aria-label="Transcripción en vivo" className="flex w-full shrink-0 flex-col border-l border-line bg-base max-md:absolute max-md:inset-0 max-md:z-20 md:w-[360px]">
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
         <h2 className="text-subtitle font-semibold">Transcripción en vivo</h2>
         <div className="flex items-center gap-2">

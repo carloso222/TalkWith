@@ -55,12 +55,12 @@ export default function EliminarServidor() {
     <Seccion titulo="Eliminar servidor" descripcion="Antes de continuar, revisa el historial de sesiones por si quieres conservar alguna transcripción.">
       <div className="flex max-w-[746px] flex-col gap-4 rounded-[14px] border border-recording/40 bg-recording/5 p-6">
         <p className="flex items-center gap-2.5 text-subtitle font-semibold text-red-300">
-          <AlertTriangle className="size-5 text-recording" /> Esta acción no se puede deshacer
+          <AlertTriangle className="size-5 text-recording-fg" /> Esta acción no se puede deshacer
         </p>
         <ul className="flex flex-col gap-2.5 text-body">
-          <li className="flex items-center gap-2.5"><Hash className="size-[18px] text-recording" /> Se eliminarán los {canales} canales y todo su historial de mensajes.</li>
-          <li className="flex items-center gap-2.5"><AudioLines className="size-[18px] text-recording" /> Se perderán las {sesiones?.length ?? '…'} sesiones de voz y sus transcripciones.</li>
-          <li className="flex items-center gap-2.5"><Users className="size-[18px] text-recording" /> Las {miembros?.length ?? '…'} personas miembros perderán el acceso de inmediato.</li>
+          <li className="flex items-center gap-2.5"><Hash className="size-[18px] text-recording-fg" /> Se eliminarán los {canales} canales y todo su historial de mensajes.</li>
+          <li className="flex items-center gap-2.5"><AudioLines className="size-[18px] text-recording-fg" /> Se perderán las {sesiones?.length ?? '…'} sesiones de voz y sus transcripciones.</li>
+          <li className="flex items-center gap-2.5"><Users className="size-[18px] text-recording-fg" /> Las {miembros?.length ?? '…'} personas miembros perderán el acceso de inmediato.</li>
         </ul>
 
         {esPropietario ? (

@@ -17,7 +17,7 @@ export default function Resultado({ r, consulta, activo, onHover, onAbrir }: { r
         className={cn('group flex cursor-pointer flex-col gap-2.5 rounded-xl border p-4 transition-colors', activo ? 'border-primary/50 bg-raised/60' : 'border-transparent hover:bg-raised/40')}
       >
         <div className="flex items-center gap-2 text-caption text-muted">
-          <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', esVoz ? 'bg-voice/15 text-voice' : 'bg-primary/15 text-primary')}>
+          <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', esVoz ? 'bg-voice/15 text-voice' : 'bg-primary/15 text-accent')}>
             {esVoz ? <AudioLines className="size-3" /> : <MessageSquare className="size-3" />}
             {esVoz ? 'Transcripción' : 'Mensaje'}
           </span>
@@ -39,7 +39,7 @@ export default function Resultado({ r, consulta, activo, onHover, onAbrir }: { r
               e.stopPropagation()
               onAbrir()
             }}
-            className={cn('flex h-8 items-center gap-1.5 self-center rounded-lg border border-line px-3 text-caption whitespace-nowrap transition-opacity hover:bg-raised', activo ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')}
+            className={cn('flex h-8 items-center gap-1.5 self-center rounded-lg border border-line px-3 text-caption whitespace-nowrap transition-opacity hover:bg-raised', activo ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100')}
           >
             Abrir en contexto <ArrowRight className="size-3.5" />
           </button>

@@ -42,7 +42,7 @@ export default function AvisoMicrofono({ estado, onReintentar }: { estado: Estad
       role="status"
       className={`mx-6 mt-4 flex items-center gap-3 rounded-xl border px-4 py-3 ${esperando ? 'border-primary/40 bg-primary/10' : 'border-warning/40 bg-warning/10'}`}
     >
-      {esperando ? <Loader2 className="size-5 shrink-0 animate-spin text-primary" /> : <MicOff className="size-5 shrink-0 text-warning" />}
+      {esperando ? <Loader2 className="size-5 shrink-0 animate-spin text-accent" /> : <MicOff className="size-5 shrink-0 text-warning" />}
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="text-small font-medium">{m.titulo}</p>
         <p className="text-caption text-muted">{m.texto} Mientras tanto entras a la llamada silenciado.</p>

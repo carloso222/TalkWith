@@ -60,7 +60,7 @@ export function ConfirmarRetiro({ usuario, abierto, deshabilitado, onAbrir, onCe
         onClick={abierto ? onCerrar : onAbrir}
         disabled={deshabilitado}
         aria-expanded={abierto}
-        className={cn('h-8 rounded-lg px-2.5 text-small font-medium text-recording hover:bg-recording/10 disabled:opacity-60', abierto && 'bg-recording/15')}
+        className={cn('h-8 rounded-lg px-2.5 text-small font-medium text-recording-fg hover:bg-recording/10 disabled:opacity-60', abierto && 'bg-recording/15')}
       >
         Retirar
       </button>
