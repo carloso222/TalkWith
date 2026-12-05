@@ -92,6 +92,7 @@ export default function Registro() {
             value={nombre}
             maxLength={REGLAS.nombreMax}
             autoComplete="name"
+            placeholder="Ej. Ana López"
             onChange={(e) => setNombre(e.target.value)}
             onBlur={() => setTocado({ ...tocado, nombre: true })}
             error={errorNombre}

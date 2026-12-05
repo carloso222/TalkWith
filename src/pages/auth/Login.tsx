@@ -143,6 +143,7 @@ export default function Login() {
               type="email"
               icon={<Mail className="size-4" />}
               autoComplete="email"
+              placeholder="tucorreo@ejemplo.com"
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               error={ver(errores.correo)}
@@ -153,6 +154,7 @@ export default function Login() {
               type="password"
               icon={<Lock className="size-4" />}
               autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'}
+              placeholder={modo === 'entrar' ? 'Tu contraseña' : `Al menos ${REGLAS_ACCESO.contrasenaMin} caracteres`}
               maxLength={REGLAS_ACCESO.contrasenaMax}
               value={contrasena}
               onChange={(e) => setContrasena(e.target.value)}
@@ -166,6 +168,7 @@ export default function Login() {
                 type="password"
                 icon={<Lock className="size-4" />}
                 autoComplete="new-password"
+                placeholder="Escríbela otra vez"
                 maxLength={REGLAS_ACCESO.contrasenaMax}
                 value={confirmar}
                 onChange={(e) => setConfirmar(e.target.value)}
