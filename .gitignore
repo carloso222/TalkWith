@@ -37,3 +37,6 @@ blob-report
 
 # Cobertura de pruebas (vitest)
 coverage
+
+# Reportes de Lighthouse (se generan localmente; no se suben)
+docs/lighthouse/
