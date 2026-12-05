@@ -79,7 +79,7 @@ export default function Dashboard() {
         : `Tienes ${textoNuevas}.`;
 
     return (
-        <div className="mx-auto flex w-full max-w-[920px] flex-col gap-8 px-8 py-10">
+        <div className="mx-auto flex w-full max-w-[920px] flex-col gap-8 px-4 py-6 md:px-8 md:py-10">
             <header className="flex flex-col gap-1.5">
                 <h1 className="text-display font-bold">
                     {saludo()}, {usuario?.nombre.split(" ")[0]}

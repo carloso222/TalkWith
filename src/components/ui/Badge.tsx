@@ -4,10 +4,10 @@ import { cn } from '../../lib/cn'
 export type BadgeTone = 'primary' | 'voice' | 'online' | 'recording' | 'warning' | 'muted'
 
 const tonos: Record<BadgeTone, string> = {
-  primary: 'bg-primary/15 text-primary',
+  primary: 'bg-primary/15 text-accent',
   voice: 'bg-voice/15 text-voice',
   online: 'bg-online/15 text-online',
-  recording: 'bg-recording/15 text-recording',
+  recording: 'bg-recording/15 text-recording-fg',
   warning: 'bg-warning/15 text-warning',
   muted: 'bg-raised text-muted',
 }

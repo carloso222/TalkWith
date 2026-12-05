@@ -16,7 +16,7 @@ const enlaces: { to: string; texto: string; icono: LucideIcon; end?: boolean }[]
  */
 export default function HomeSidebar() {
   return (
-    <aside className="flex w-[260px] shrink-0 flex-col bg-panel">
+    <aside className="flex w-[260px] min-w-0 shrink md:shrink-0 flex-col bg-panel">
       <header className="flex h-14 items-center border-b border-line px-4">
         <h2 className="truncate text-subtitle font-semibold">Inicio</h2>
       </header>

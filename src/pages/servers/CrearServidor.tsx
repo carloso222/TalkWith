@@ -174,7 +174,7 @@ function OpcionPrivacidad({ activa, onClick, icono, titulo, children }: { activa
       )}
     >
       <span className="flex items-center gap-2 text-small font-medium">
-        <span className={activa ? 'text-primary' : 'text-muted'}>{icono}</span>
+        <span className={activa ? 'text-accent' : 'text-muted'}>{icono}</span>
         {titulo}
       </span>
       <span className="text-caption text-muted">{children}</span>

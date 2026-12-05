@@ -21,7 +21,7 @@ interface Props {
 
 const insignias: Record<EstadoConsentimiento, { texto: string; clase: string; icono: typeof Check }> = {
   aceptado: { texto: 'Aceptado', clase: 'bg-online/15 text-online', icono: Check },
-  rechazado: { texto: 'Rechazado', clase: 'bg-recording/15 text-recording', icono: X },
+  rechazado: { texto: 'Rechazado', clase: 'bg-recording/15 text-recording-fg', icono: X },
   pendiente: { texto: 'Pendiente', clase: 'bg-warning/15 text-warning', icono: Clock },
 }
 

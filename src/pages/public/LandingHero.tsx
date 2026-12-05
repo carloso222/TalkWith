@@ -140,7 +140,7 @@ export default function LandingHero() {
           <article className="rounded-xl border border-line bg-base p-3">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold">Transcripción en vivo</h2>
-              <span className="flex items-center gap-1 rounded-full bg-recording/10 px-2 py-1 text-[9px] text-recording">
+              <span className="flex items-center gap-1 rounded-full bg-recording/10 px-2 py-1 text-[9px] text-recording-fg">
                 <Radio size={10} />
                 En vivo
               </span>

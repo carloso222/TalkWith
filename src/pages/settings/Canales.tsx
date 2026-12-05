@@ -77,7 +77,7 @@ export default function Canales() {
 
       {error && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-recording/40 bg-recording/5 px-6 py-12 text-center">
-          <AlertTriangle className="size-7 text-recording" />
+          <AlertTriangle className="size-7 text-recording-fg" />
           <p className="font-medium">No pudimos cargar los canales</p>
           <p className="text-small text-muted">{error}</p>
           <Button variant="secundario" size="sm" onClick={recargar}>Reintentar</Button>
@@ -94,7 +94,7 @@ export default function Canales() {
       )}
 
       {!error && canales && canales.length > 0 && (
-        <table className={cn('w-full text-left transition-opacity', loading && 'opacity-60')}>
+        <table className={cn('block w-full overflow-x-auto text-left transition-opacity md:table', loading && 'opacity-60')}>
           <thead className="text-caption font-medium text-muted">
             <tr className="border-b border-line">
               <th className="w-9" aria-label="Orden" />
@@ -129,7 +129,7 @@ export default function Canales() {
                     <button
                       onClick={() => eliminar(c)}
                       disabled={eliminandoId === c.canalId}
-                      className="rounded-lg p-2 text-recording/80 hover:bg-recording/10 hover:text-recording disabled:opacity-50"
+                      className="rounded-lg p-2 text-recording-fg/80 hover:bg-recording/10 hover:text-recording-fg disabled:opacity-50"
                       aria-label={`Eliminar ${c.nombre}`}
                     >
                       {eliminandoId === c.canalId ? <Loader2 className="size-[18px] animate-spin" /> : <Trash2 className="size-[18px]" />}
@@ -190,7 +190,7 @@ function ModalDetalle({ canalId, serverId, eliminando, onClose, onEditar, onElim
 
       {!loading && error && (
         <div className="flex flex-col items-center gap-3 py-6 text-center">
-          <AlertTriangle className="size-7 text-recording" />
+          <AlertTriangle className="size-7 text-recording-fg" />
           <p className="text-small text-muted">{error}</p>
           <Button variant="secundario" size="sm" onClick={recargar}>Reintentar</Button>
         </div>
@@ -208,7 +208,7 @@ function ModalDetalle({ canalId, serverId, eliminando, onClose, onEditar, onElim
           <Dato titulo="Acceso">{canal.privado ? 'Privado · solo roles autorizados' : 'General · todo el servidor'}</Dato>
           <Dato titulo="Descripción">{canal.descripcion || <span className="text-muted">Sin descripción</span>}</Dato>
           <Dato titulo="Identificador"><code className="text-small text-muted">{canal.canalId}</code></Dato>
-          <Link to={rutas.canal(serverId, canal.canalId)} className="self-start text-small font-medium text-primary hover:underline">
+          <Link to={rutas.canal(serverId, canal.canalId)} className="self-start text-small font-medium text-accent hover:underline">
             Abrir canal →
           </Link>
         </dl>
@@ -372,7 +372,7 @@ function ModalCanal({ serverId, canal, onClose, onGuardado }: { serverId: string
                 <Plus className="size-3.5" /> Agregar rol
               </button>
             </div>
-            {errores.roles && <p className="text-caption text-recording">{errores.roles}</p>}
+            {errores.roles && <p className="text-caption text-recording-fg">{errores.roles}</p>}
           </div>
         )}
       </form>

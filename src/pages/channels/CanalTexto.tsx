@@ -14,6 +14,7 @@ import { userService } from '../../services'
 import { useAuthStore } from '../../store/authStore'
 import { useUiStore } from '../../store/uiStore'
 import type { Canal, Mensaje } from '../../types'
+import BotonMenu from '../../components/layout/BotonMenu'
 import ColumnaMiembros from './ColumnaMiembros'
 
 // fecha de calendario de un mensaje, para separar por dia
@@ -87,14 +88,13 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
   return (
     <div className="flex h-full min-h-0">
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-5">
+        <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-4 md:px-5">
+          <BotonMenu />
           <Hash className="size-5 shrink-0 text-muted" />
-          <h1 className="text-subtitle font-semibold">{canal.nombre}</h1>
-          {canal.descripcion && <p className="truncate border-l border-line pl-2.5 text-small text-muted">{canal.descripcion}</p>}
+          <h1 className="truncate text-subtitle font-semibold">{canal.nombre}</h1>
+          {canal.descripcion && <p className="hidden min-w-0 truncate border-l border-line pl-2.5 text-small text-muted sm:block">{canal.descripcion}</p>}
           <div className="ml-auto flex items-center gap-1 text-muted">
-            <button onClick={() => navigate(rutas.buscar())} className="rounded-lg p-2 hover:bg-raised hover:text-fg" aria-label="Buscar">
-              <Search className="size-5" />
-            </button>
+            <button onClick={() => navigate(rutas.buscar())} className="rounded-lg p-2 hover:bg-raised hover:text-fg" aria-label="Buscar"><Search className="size-5" /></button>
             <button
               onClick={() => setVerMiembros((v) => !v)}
               aria-pressed={verMiembros}
@@ -113,7 +113,7 @@ export default function CanalTexto({ canal }: { canal: Canal }) {
           </div>
         )}
         {chat.estado === 'error' && (
-          <div role="alert" className="flex shrink-0 items-center gap-3 border-b border-recording/40 bg-recording/10 px-5 py-2.5 text-small text-recording">
+          <div role="alert" className="flex shrink-0 items-center gap-3 border-b border-recording/40 bg-recording/10 px-5 py-2.5 text-small text-recording-fg">
             <WifiOff className="size-[18px] shrink-0" />
             <p className="flex-1">{chat.error} Los mensajes nuevos no llegarán hasta que se conecte.</p>
             <button onClick={chat.reintentar} className="h-8 shrink-0 rounded-lg border border-recording/50 px-3 font-medium hover:bg-recording/10">
@@ -278,7 +278,7 @@ function FilaMensaje({ mensaje: m, continua, miUid, soyGestor, editando, onRespo
         )}
         {m.adjunto?.tipo === 'archivo' && (
           <div className="mt-1.5 mb-1 flex max-w-[380px] items-center gap-3 rounded-xl border border-line bg-panel p-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"><FileText className="size-5" /></span>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-accent"><FileText className="size-5" /></span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-small font-medium">{m.adjunto.titulo}</span>
               <span className="text-caption text-muted">{m.adjunto.detalle}</span>
@@ -291,7 +291,7 @@ function FilaMensaje({ mensaje: m, continua, miUid, soyGestor, editando, onRespo
         {m.adjunto?.tipo === 'enlace' && (
           <div className="mt-1.5 mb-1 flex max-w-[440px] flex-col gap-1.5 rounded-xl border border-line bg-panel px-4 py-3">
             <span className="flex items-center gap-1.5 text-caption text-muted"><Link2 className="size-3.5 text-voice" /> {m.adjunto.url}</span>
-            <span className="text-small font-medium text-primary">{m.adjunto.titulo}</span>
+            <span className="text-small font-medium text-accent">{m.adjunto.titulo}</span>
             <span className="text-small text-muted">{m.adjunto.detalle}</span>
           </div>
         )}
@@ -356,9 +356,9 @@ function EditorMensaje({ inicial, onGuardar, onCancelar }: { inicial: string; on
       />
       <p className="text-caption text-muted">
         Esc para{' '}
-        <button type="button" onClick={onCancelar} className="text-primary hover:underline">cancelar</button>
+        <button type="button" onClick={onCancelar} className="text-accent hover:underline">cancelar</button>
         {' · '}Enter para{' '}
-        <button type="button" onClick={() => void guardar()} disabled={!valor.trim() || guardando} className="text-primary hover:underline disabled:opacity-50">
+        <button type="button" onClick={() => void guardar()} disabled={!valor.trim() || guardando} className="text-accent hover:underline disabled:opacity-50">
           {guardando ? 'guardando…' : 'guardar'}
         </button>
       </p>
@@ -368,7 +368,7 @@ function EditorMensaje({ inicial, onGuardar, onCancelar }: { inicial: string; on
 
 function AccionMensaje({ label, onClick, peligro, children }: { label: string; onClick: () => void; peligro?: boolean; children: ReactNode }) {
   return (
-    <button onClick={onClick} title={label} aria-label={label} className={cn('rounded-md p-1.5 hover:bg-raised', peligro ? 'text-recording' : 'text-muted hover:text-fg')}>
+    <button onClick={onClick} title={label} aria-label={label} className={cn('rounded-md p-1.5 hover:bg-raised', peligro ? 'text-recording-fg' : 'text-muted hover:text-fg')}>
       {children}
     </button>
   )

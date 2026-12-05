@@ -4,12 +4,12 @@ import { useParams } from 'react-router'
 import Button from '../../components/ui/Button'
 import { Field, TextArea } from '../../components/ui/Field'
 import ServerIcon from '../../components/ui/ServerIcon'
+import { IMAGEN, validarImagen } from '../../lib/validaciones'
 import { serverService } from '../../services'
 import { useUiStore } from '../../store/uiStore'
 import Seccion from './Seccion'
 
 const MAX_NOMBRE = 50
-const MAX_IMAGEN_MB = 5
 
 /** Figma 24 · Información general. Los cambios no se guardan en ningún lado. */
 export default function General() {
@@ -28,8 +28,13 @@ export default function General() {
 
   const elegirImagen = (f: File | undefined) => {
     if (!f) return
-    if (f.size > MAX_IMAGEN_MB * 1024 * 1024) {
-      notify('error', 'No se pudo subir la imagen', `El archivo supera los ${MAX_IMAGEN_MB} MB. Intenta con una imagen más ligera.`)
+    const motivo = validarImagen(f)
+    if (motivo === 'tipo') {
+      notify('error', 'No se pudo subir la imagen', 'Usa una imagen PNG o JPEG.')
+      return
+    }
+    if (motivo === 'tamano') {
+      notify('error', 'No se pudo subir la imagen', `El archivo supera los ${IMAGEN.maxMb} MB. Intenta con una imagen más ligera.`)
       return
     }
     setImagen(URL.createObjectURL(f))
@@ -56,7 +61,7 @@ export default function General() {
       descripcion="Así verán tu servidor las personas a las que invites."
       pie={
         cambios && (
-          <div className="flex shrink-0 items-center justify-between gap-4 border-t border-line px-10 py-4">
+          <div className="flex shrink-0 items-center flex-wrap justify-between gap-4 border-t border-line px-4 py-4 md:px-10">
             <p className="flex items-center gap-2.5 text-small">
               <AlertCircle className="size-[18px] text-warning" /> Tienes cambios sin guardar
             </p>

@@ -95,7 +95,7 @@ export default function Miembros() {
       titulo="Miembros"
       descripcion={`${miembros?.length ?? '…'} personas. La persona propietaria asigna administradores; propietario y administradores pueden retirar miembros.`}
       accion={
-        <label className="relative w-[250px] shrink-0">
+        <label className="relative w-full shrink-0 sm:w-[250px]">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
           <input
             value={busqueda}
@@ -107,7 +107,8 @@ export default function Miembros() {
         </label>
       }
     >
-      <table className="w-full text-left">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] text-left">
         <thead className="text-caption font-medium text-muted">
           <tr className="border-b border-line">
             <th className="py-2.5 pl-3 font-medium">Miembro</th>
@@ -160,7 +161,7 @@ export default function Miembros() {
                     <button
                       onClick={salir}
                       disabled={ocupado === u.uid}
-                      className="h-8 rounded-lg px-2.5 text-small font-medium text-recording hover:bg-recording/10 disabled:opacity-60"
+                      className="h-8 rounded-lg px-2.5 text-small font-medium text-recording-fg hover:bg-recording/10 disabled:opacity-60"
                     >
                       Salir
                     </button>
@@ -178,6 +179,7 @@ export default function Miembros() {
           )}
         </tbody>
       </table>
+      </div>
     </Seccion>
   )
 }

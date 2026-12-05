@@ -199,7 +199,7 @@ export default function VoiceChannel({ canal }: { canal: Canal }) {
   const mostrarDialogo = grabacion.dialogoAbierto && (grabacion.fase === 'esperando' || grabacion.fase === 'respondiendo')
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="relative flex h-full min-h-0">
       <section className="relative flex min-w-0 flex-1 flex-col">
         <CallHeader
           nombre={canal.nombre}
@@ -214,7 +214,7 @@ export default function VoiceChannel({ canal }: { canal: Canal }) {
         <AvisoMicrofono estado={mic.estado} onReintentar={mic.reintentar} />
         {audioBloqueado && (
           <div role="status" className="mx-6 mt-4 flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3">
-            <Volume2 className="size-5 shrink-0 text-primary" />
+            <Volume2 className="size-5 shrink-0 text-accent" />
             <p className="flex-1 text-small">Tu navegador pausó el audio de la llamada.</p>
             <Button
               size="sm"
@@ -231,8 +231,8 @@ export default function VoiceChannel({ canal }: { canal: Canal }) {
           <AudioRemoto key={uid} stream={stream} activar={activarAudio} silenciar={ensordecido} onBloqueado={() => setAudioBloqueado(true)} />
         ))}
 
-        <div className="min-h-0 flex-1 px-6 pt-6 pb-28">
-          <div className={cn('grid h-full auto-rows-fr gap-4', participantes.length === 1 ? 'mx-auto max-w-3xl grid-cols-1' : participantes.length > 4 ? 'grid-cols-3' : 'grid-cols-2')}>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-4 pb-28 md:px-6 md:pt-6">
+          <div className={cn('grid h-full auto-rows-[minmax(10rem,1fr)] gap-3 md:auto-rows-fr md:gap-4', participantes.length === 1 ? 'mx-auto max-w-3xl grid-cols-1' : participantes.length > 4 ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2')}>
             {participantes.map((uid) => {
               const silenciado = estaSilenciado(uid)
               // tu tarjeta usa el nivel real del microfono, las demas lo que avisa el servidor

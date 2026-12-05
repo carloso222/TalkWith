@@ -1,25 +1,28 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import EnlaceInvitacion from './EnlaceInvitacion'
-import AppLayout from '../components/layout/AppLayout'
 import GuestRoute from '../guards/GuestRoute'
 import MemberGuard from '../guards/MemberGuard'
 import ProtectedRoute from '../guards/ProtectedRoute'
 import RoleGuard from '../guards/RoleGuard'
-import Perfil from '../pages/account/Perfil'
 import Login from '../pages/auth/Login'
-import Registro from '../pages/auth/Registro'
-import Canal from '../pages/channels/Canal'
-import Dashboard from '../pages/dashboard/Dashboard'
-import DetalleSesion from '../pages/history/DetalleSesion'
-import Grabaciones from '../pages/history/Grabaciones'
-import Sesiones from '../pages/history/Sesiones'
 import Landing from '../pages/public/Landing'
-import NotFound from '../pages/public/NotFound'
-import Busqueda from '../pages/search/Busqueda'
-import CrearServidor from '../pages/servers/CrearServidor'
-import Servidores from '../pages/servers/Servidores'
-import Unirse from '../pages/servers/Unirse'
-import Configuracion from '../pages/settings/Configuracion'
+import { perezosa } from './rutasPerezosas'
+
+// Todas las pantallas menos Landing y Login se descargan bajo demanda.
+const AppLayout = perezosa(() => import('../components/layout/AppLayout'))
+const Perfil = perezosa(() => import('../pages/account/Perfil'))
+const Registro = perezosa(() => import('../pages/auth/Registro'))
+const Canal = perezosa(() => import('../pages/channels/Canal'))
+const Dashboard = perezosa(() => import('../pages/dashboard/Dashboard'))
+const DetalleSesion = perezosa(() => import('../pages/history/DetalleSesion'))
+const Grabaciones = perezosa(() => import('../pages/history/Grabaciones'))
+const Sesiones = perezosa(() => import('../pages/history/Sesiones'))
+const NotFound = perezosa(() => import('../pages/public/NotFound'))
+const Busqueda = perezosa(() => import('../pages/search/Busqueda'))
+const CrearServidor = perezosa(() => import('../pages/servers/CrearServidor'))
+const Servidores = perezosa(() => import('../pages/servers/Servidores'))
+const Unirse = perezosa(() => import('../pages/servers/Unirse'))
+const Configuracion = perezosa(() => import('../pages/settings/Configuracion'))
 
 /**
  * Mapa de rutas ↔ pantallas del Figma (01–29).
@@ -48,7 +51,7 @@ const router = createBrowserRouter([
     element: <GuestRoute />,
     children: [
       { path: '/login', element: <Login /> },
-      { path: '/registro', element: <Registro /> },
+      { path: '/registro', element: Registro() },
     ],
   },
   {
@@ -56,23 +59,23 @@ const router = createBrowserRouter([
     element: <ProtectedRoute />,
     children: [
       {
-        element: <AppLayout />,
+        element: AppLayout(),
         children: [
-          { index: true, element: <Dashboard /> },
-          { path: 'servidores', element: <Servidores /> },
-          { path: 'servidores/nuevo', element: <CrearServidor /> },
-          { path: 'unirse', element: <Unirse /> },
-          { path: 'unirse/:codigo', element: <Unirse /> },
-          { path: 'buscar', element: <Busqueda /> },
-          { path: 'perfil', element: <Perfil /> },
+          { index: true, element: Dashboard() },
+          { path: 'servidores', element: Servidores() },
+          { path: 'servidores/nuevo', element: CrearServidor() },
+          { path: 'unirse', element: Unirse() },
+          { path: 'unirse/:codigo', element: Unirse() },
+          { path: 'buscar', element: Busqueda() },
+          { path: 'perfil', element: Perfil() },
           {
             path: 's/:serverId',
             element: <MemberGuard />,
             children: [
-              { path: 'c/:channelId', element: <Canal /> },
-              { path: 'sesiones', element: <Sesiones /> },
-              { path: 'sesiones/:sessionId', element: <DetalleSesion /> },
-              { path: 'grabaciones', element: <Grabaciones /> },
+              { path: 'c/:channelId', element: Canal() },
+              { path: 'sesiones', element: Sesiones() },
+              { path: 'sesiones/:sessionId', element: DetalleSesion() },
+              { path: 'grabaciones', element: Grabaciones() },
             ],
           },
         ],
@@ -85,17 +88,17 @@ const router = createBrowserRouter([
           {
             element: <RoleGuard roles={['propietario', 'admin']} />,
             children: [
-              { index: true, element: <Configuracion seccion="general" /> },
-              { path: 'canales', element: <Configuracion seccion="canales" /> },
-              { path: 'miembros', element: <Configuracion seccion="miembros" /> },
-              { path: 'eliminar', element: <Configuracion seccion="eliminar" /> },
+              { index: true, element: Configuracion({ seccion: 'general' }) },
+              { path: 'canales', element: Configuracion({ seccion: 'canales' }) },
+              { path: 'miembros', element: Configuracion({ seccion: 'miembros' }) },
+              { path: 'eliminar', element: Configuracion({ seccion: 'eliminar' }) },
             ],
           },
         ],
       },
     ],
   },
-  { path: '*', element: <NotFound /> },
+  { path: '*', element: NotFound() },
 ])
 
 export default function AppRouter() {

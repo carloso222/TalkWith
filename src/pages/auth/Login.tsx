@@ -120,7 +120,7 @@ export default function Login() {
           )}
           {error && (
             <p role="alert" className="flex items-center gap-2 rounded-[10px] border border-recording/40 bg-recording/10 px-3.5 py-2.5 text-small text-red-200">
-              <AlertCircle className="size-4 shrink-0 text-recording" /> {error}
+              <AlertCircle className="size-4 shrink-0 text-recording-fg" /> {error}
             </p>
           )}
           {aviso && (
@@ -143,6 +143,7 @@ export default function Login() {
               type="email"
               icon={<Mail className="size-4" />}
               autoComplete="email"
+              placeholder="tucorreo@ejemplo.com"
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               error={ver(errores.correo)}
@@ -153,6 +154,7 @@ export default function Login() {
               type="password"
               icon={<Lock className="size-4" />}
               autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'}
+              placeholder={modo === 'entrar' ? 'Tu contraseña' : `Al menos ${REGLAS_ACCESO.contrasenaMin} caracteres`}
               maxLength={REGLAS_ACCESO.contrasenaMax}
               value={contrasena}
               onChange={(e) => setContrasena(e.target.value)}
@@ -166,6 +168,7 @@ export default function Login() {
                 type="password"
                 icon={<Lock className="size-4" />}
                 autoComplete="new-password"
+                placeholder="Escríbela otra vez"
                 maxLength={REGLAS_ACCESO.contrasenaMax}
                 value={confirmar}
                 onChange={(e) => setConfirmar(e.target.value)}
@@ -178,7 +181,7 @@ export default function Login() {
                 type="button"
                 onClick={olvide}
                 disabled={ocupado}
-                className="self-end text-small font-medium text-primary hover:underline disabled:opacity-60"
+                className="self-end text-small font-medium text-accent hover:underline disabled:opacity-60"
               >
                 ¿Olvidaste tu contraseña?
               </button>
@@ -193,7 +196,7 @@ export default function Login() {
             <button
               type="button"
               onClick={() => cambiarModo(modo === 'entrar' ? 'crear' : 'entrar')}
-              className="font-medium text-primary hover:underline"
+              className="font-medium text-accent hover:underline"
             >
               {modo === 'entrar' ? 'Crea una' : 'Inicia sesión'}
             </button>
@@ -205,7 +208,7 @@ export default function Login() {
           </p>
         </div>
       </div>
-      <p className="absolute bottom-10 flex items-center gap-2.5 text-small text-muted">
+      <p className="mt-6 flex items-center justify-center gap-2.5 px-4 text-center text-small text-muted md:absolute md:bottom-10 md:mt-0">
         <AudioLines className="size-[18px] text-voice" /> Subtítulos en vivo y conversaciones que permanecen
       </p>
     </div>

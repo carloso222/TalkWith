@@ -8,5 +8,14 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     setupFiles: ['src/test/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      // Capa de datos, guardias y utilidades: donde vive la lógica que más importa probar.
+      include: ['src/services/**', 'src/guards/**', 'src/lib/**'],
+      exclude: ['**/*.test.{ts,tsx}'],
+      reporter: ['text', 'html'],
+      reportsDirectory: 'coverage',
+      thresholds: { statements: 60, branches: 60, functions: 60, lines: 60 },
+    },
   },
 })

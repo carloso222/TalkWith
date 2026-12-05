@@ -20,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "vitest.reglas.config.ts", "playwright.config.ts", "pruebas", "scripts", "e2e"]
+  "include": ["vite.config.ts", "vitest.config.ts", "vitest.reglas.config.ts", "playwright.config.ts", "playwright.responsivo.config.ts", "pruebas", "scripts", "e2e"]
 }

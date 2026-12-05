@@ -74,7 +74,7 @@ export default function Dropdown<T extends string>({ etiqueta, icono, valor, opc
               className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-small hover:bg-raised"
             >
               {o.label}
-              {o.valor === valor && <Check className="size-4 text-primary" />}
+              {o.valor === valor && <Check className="size-4 text-accent" />}
             </button>
           ))}
         </div>

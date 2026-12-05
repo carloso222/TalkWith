@@ -1,10 +1,8 @@
-import { ArrowRight, AudioLines, Calendar, CornerDownLeft, Hash, Loader2, MessageSquare, Search, SearchX, Server, User, X } from 'lucide-react'
+import { Calendar, CornerDownLeft, Hash, Loader2, Search, Server, User, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import Avatar from '../../components/ui/Avatar'
 import Button from '../../components/ui/Button'
 import Dropdown from '../../components/ui/Dropdown'
-import Highlight from '../../components/ui/Highlight'
 import { useDebounce } from '../../hooks/useDebounce'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useService } from '../../hooks/useService'
@@ -12,11 +10,15 @@ import { cn } from '../../lib/cn'
 import { rutas } from '../../lib/routes'
 import { searchService, userService } from '../../services'
 import type { ResultadoBusqueda } from '../../types'
+import { EstadoInicial, SinResultados } from './EstadosBusqueda'
+import Resultado from './Resultado'
 
 type Tipo = 'todo' | ResultadoBusqueda['tipo']
 type Fecha = 'hoy' | 'semana'
 
-const SUGERENCIAS = ['permisos del micrófono', 'rúbrica', 'portafolio', 'heurísticas']
+// la búsqueda trae hasta 50 resultados; se pintan de 20 en 20 para no montar toda la lista de golpe
+const POR_PAGINA = 20
+const DEBOUNCE_MS = 300
 
 const FECHAS: { valor: Fecha; label: string }[] = [
   { valor: 'hoy', label: 'Hoy' },
@@ -36,7 +38,7 @@ export default function Busqueda() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [texto, setTexto] = useState(params.get('q') ?? '')
-  const consulta = useDebounce(texto.trim(), 250)
+  const consulta = useDebounce(texto.trim(), DEBOUNCE_MS)
   useDocumentTitle(consulta ? `Buscar «${consulta}»` : 'Búsqueda')
 
   const [tipo, setTipo] = useState<Tipo>('todo')
@@ -51,7 +53,7 @@ export default function Busqueda() {
     setParams(consulta ? { q: consulta } : {}, { replace: true })
   }, [consulta, setParams])
 
-  const { data, loading } = useService(() => searchService.search(consulta), [consulta])
+  const { data, loading } = useService(() => (consulta ? searchService.search(consulta) : Promise.resolve([])), [consulta])
   const todos = useMemo(() => data ?? [], [data])
   // Opciones de filtro a partir de los resultados de esta búsqueda.
   const opcionesCanal = useMemo(() => [...new Set(todos.map((r) => r.ubicacion))].map((u) => ({ valor: u, label: u })), [todos])
@@ -70,7 +72,12 @@ export default function Busqueda() {
       ),
     [todos, canal, persona, fecha],
   )
-  const visibles = tipo === 'todo' ? filtrados : filtrados.filter((r) => r.tipo === tipo)
+  const coincidencias = tipo === 'todo' ? filtrados : filtrados.filter((r) => r.tipo === tipo)
+  // al cambiar la consulta o los filtros se vuelve a la primera tanda
+  const claveVista = [consulta, tipo, canal, persona, fecha].join('|')
+  const [ampliado, setAmpliado] = useState({ clave: '', cantidad: POR_PAGINA })
+  const cantidad = ampliado.clave === claveVista ? ampliado.cantidad : POR_PAGINA
+  const visibles = coincidencias.slice(0, cantidad)
   const conteo = {
     todo: filtrados.length,
     mensaje: filtrados.filter((r) => r.tipo === 'mensaje').length,
@@ -106,10 +113,10 @@ export default function Busqueda() {
   }
 
   return (
-    <div className="flex min-h-full justify-center px-6 py-8">
+    <div className="flex min-h-full justify-center px-3 py-4 md:px-6 md:py-8">
       <div className="flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-high">
         {/* Campo de búsqueda */}
-        <div className="flex items-center gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-line px-5 py-4 focus-within:border-primary">
           {loading && consulta ? <Loader2 className="size-5 shrink-0 animate-spin text-muted" /> : <Search className="size-5 shrink-0 text-muted" />}
           <input
             ref={input}
@@ -164,13 +171,13 @@ export default function Busqueda() {
               </button>
             ))}
             {hayFiltros && (
-              <button onClick={quitarFiltros} className="ml-auto text-caption text-primary hover:underline">
+              <button onClick={quitarFiltros} className="ml-auto text-caption text-accent hover:underline">
                 Quitar filtros
               </button>
             )}
             <span className={cn('text-caption text-muted', !hayFiltros && 'ml-auto')}>
               {hayFiltros && <span aria-hidden className="mx-2">·</span>}
-              {visibles.length} {visibles.length === 1 ? 'resultado' : 'resultados'} · Ordenado por relevancia
+              {coincidencias.length} {coincidencias.length === 1 ? 'resultado' : 'resultados'} · Ordenado por relevancia
             </span>
           </div>
         )}
@@ -188,6 +195,13 @@ export default function Busqueda() {
               ))}
             </ul>
           )}
+          {!loading && coincidencias.length > visibles.length && (
+            <div className="flex justify-center pt-3">
+              <Button variant="secundario" size="sm" onClick={() => setAmpliado({ clave: claveVista, cantidad: cantidad + POR_PAGINA })}>
+                Mostrar más ({coincidencias.length - visibles.length})
+              </Button>
+            </div>
+          )}
         </div>
 
         <footer className="flex items-center gap-4 border-t border-line px-5 py-3 text-caption text-muted">
@@ -196,84 +210,6 @@ export default function Busqueda() {
           <span className="flex items-center gap-1.5"><kbd className="rounded bg-raised px-1.5">Esc</kbd> cerrar</span>
         </footer>
       </div>
-    </div>
-  )
-}
-
-function Resultado({ r, consulta, activo, onHover, onAbrir }: { r: ResultadoBusqueda; consulta: string; activo: boolean; onHover: () => void; onAbrir: () => void }) {
-  const autor = userService.find(r.autorUid)
-  const esVoz = r.tipo === 'transcripcion'
-  return (
-    <li>
-      <div
-        onMouseEnter={onHover}
-        onClick={onAbrir}
-        className={cn('group flex cursor-pointer flex-col gap-2.5 rounded-xl border p-4 transition-colors', activo ? 'border-primary/50 bg-raised/60' : 'border-transparent hover:bg-raised/40')}
-      >
-        <div className="flex items-center gap-2 text-caption text-muted">
-          <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium', esVoz ? 'bg-voice/15 text-voice' : 'bg-primary/15 text-primary')}>
-            {esVoz ? <AudioLines className="size-3" /> : <MessageSquare className="size-3" />}
-            {esVoz ? 'Transcripción' : 'Mensaje'}
-          </span>
-          <span>{r.servidorNombre}</span>
-          <span aria-hidden>·</span>
-          <span className="text-fg/80">{r.ubicacion}</span>
-          <span className="ml-auto">{r.cuando}</span>
-        </div>
-        <div className="flex gap-3">
-          <Avatar uid={r.autorUid} size="sm" />
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-small font-medium">{autor?.nombre}</span>
-            <p className="text-body text-fg/90">
-              <Highlight texto={r.fragmento} consulta={consulta} />
-            </p>
-          </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              onAbrir()
-            }}
-            className={cn('flex h-8 items-center gap-1.5 self-center rounded-lg border border-line px-3 text-caption whitespace-nowrap transition-opacity hover:bg-raised', activo ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')}
-          >
-            Abrir en contexto <ArrowRight className="size-3.5" />
-          </button>
-        </div>
-      </div>
-    </li>
-  )
-}
-
-function EstadoInicial({ onElegir }: { onElegir: (s: string) => void }) {
-  return (
-    <div className="flex flex-col gap-3 px-2 py-6">
-      <p className="text-caption font-medium tracking-wide text-muted uppercase">Prueba con</p>
-      <div className="flex flex-wrap gap-2">
-        {SUGERENCIAS.map((s) => (
-          <button key={s} onClick={() => onElegir(s)} className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1.5 text-small hover:bg-raised/70">
-            <Search className="size-3.5 text-muted" /> {s}
-          </button>
-        ))}
-      </div>
-      <p className="pt-4 text-small text-muted">La búsqueda incluye mensajes de los canales de texto y frases dichas en las llamadas transcritas.</p>
-    </div>
-  )
-}
-
-function SinResultados({ consulta, hayFiltros, onQuitarFiltros }: { consulta: string; hayFiltros: boolean; onQuitarFiltros: () => void }) {
-  return (
-    <div className="flex flex-col items-center gap-3 px-6 py-14 text-center" role="status">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-raised">
-        <SearchX className="size-7 text-muted" />
-      </span>
-      <h2 className="text-subtitle font-semibold">{hayFiltros ? 'No encontramos resultados con esos filtros' : `No encontramos «${consulta}»`}</h2>
-      <p className="max-w-sm text-small text-muted">
-        {hayFiltros ? 'Intenta quitar algún filtro o buscar con otras palabras.' : 'Revisa la ortografía o prueba con palabras más generales.'}
-      </p>
-      {hayFiltros && (
-        <Button variant="secundario" size="sm" onClick={onQuitarFiltros}>
-          Quitar filtros
-        </Button>
-      )}
     </div>
   )
 }

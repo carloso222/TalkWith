@@ -38,7 +38,7 @@ export default function Modal({ open, onClose, titulo, descripcion, icono, child
       >
         {/* Sin ícono, el título comparte renglón con la X (Figma 25 · Crear canal). */}
         <div className={cn('flex justify-between gap-4', icono ? 'items-start' : 'items-center')}>
-          {icono && <span className={cn('flex size-12 items-center justify-center rounded-xl', tono === 'peligro' ? 'bg-recording/15 text-recording' : 'bg-primary/15 text-primary')}>{icono}</span>}
+          {icono && <span className={cn('flex size-12 items-center justify-center rounded-xl', tono === 'peligro' ? 'bg-recording/15 text-recording-fg' : 'bg-primary/15 text-accent')}>{icono}</span>}
           {!icono && <h2 id="modal-titulo" className="text-heading font-semibold">{titulo}</h2>}
           <button onClick={onClose} className="ml-auto rounded-lg p-2 text-muted hover:bg-raised hover:text-fg" aria-label="Cerrar">
             <X className="size-[18px]" />

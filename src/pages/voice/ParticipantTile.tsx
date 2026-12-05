@@ -35,7 +35,7 @@ export default function ParticipantTile({ uid, esYo, silenciado, hablando, selec
 
   let estado: { texto: string; clase: string; icono: typeof AudioLines | null } | null = null
   if (reconectando) estado = { texto: 'Reconectando…', clase: 'text-warning', icono: null }
-  else if (silenciado) estado = { texto: 'Silenciado', clase: 'text-recording', icono: null }
+  else if (silenciado) estado = { texto: 'Silenciado', clase: 'text-recording-fg', icono: null }
   else if (hablando) estado = { texto: 'Hablando', clase: 'text-voice', icono: AudioLines }
   else if (seleccionado) estado = { texto: 'Seleccionado', clase: 'text-indigo-300', icono: null }
 
@@ -71,7 +71,7 @@ export default function ParticipantTile({ uid, esYo, silenciado, hablando, selec
       )}
 
       <div className="absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-lg bg-base/70 px-2.5 py-1.5 text-caption">
-        {silenciado ? <MicOff className="size-3.5 shrink-0 text-recording" /> : <Mic className="size-3.5 shrink-0 text-muted" />}
+        {silenciado ? <MicOff className="size-3.5 shrink-0 text-recording-fg" /> : <Mic className="size-3.5 shrink-0 text-muted" />}
         <span className="truncate font-medium">
           {usuario.nombre}
           {esYo && ' (tú)'}

@@ -22,7 +22,7 @@ export function Field({ label, help, error, icon, className, ...rest }: Base & I
         {icon && <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted">{icon}</span>}
         <input id={id} {...rest} aria-invalid={Boolean(error)} className={cn(control, 'h-11', icon && 'pl-10', error && 'border-recording')} />
       </div>
-      {error ? <p className="text-caption text-recording">{error}</p> : help && <p className="text-caption text-muted">{help}</p>}
+      {error ? <p className="text-caption text-recording-fg">{error}</p> : help && <p className="text-caption text-muted">{help}</p>}
     </div>
   )
 }
@@ -33,7 +33,7 @@ export function TextArea({ label, help, error, className, ...rest }: Base & Text
     <div className={cn('flex flex-col gap-2', className)}>
       <label htmlFor={id} className="text-small font-medium">{label}</label>
       <textarea id={id} rows={3} {...rest} aria-invalid={Boolean(error)} className={cn(control, 'resize-none py-3', error && 'border-recording')} />
-      {error ? <p className="text-caption text-recording">{error}</p> : help && <p className="text-caption text-muted">{help}</p>}
+      {error ? <p className="text-caption text-recording-fg">{error}</p> : help && <p className="text-caption text-muted">{help}</p>}
     </div>
   )
 }

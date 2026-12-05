@@ -19,7 +19,7 @@ export default function ConfirmHost() {
       onClose={() => cerrar(false)}
       titulo={dialogo.titulo}
       descripcion={dialogo.descripcion}
-      icono={dialogo.peligro ? <AlertTriangle className="size-6 text-recording" /> : undefined}
+      icono={dialogo.peligro ? <AlertTriangle className="size-6 text-recording-fg" /> : undefined}
       acciones={
         <>
           <Button variant="secundario" onClick={() => cerrar(false)}>{dialogo.cancelar ?? 'Cancelar'}</Button>

@@ -33,7 +33,7 @@ const problemas = [
   },
   {
     icon: History,
-    color: 'text-primary',
+    color: 'text-accent',
     fondo: 'bg-primary/10',
     titulo: 'Llegar tarde es perderse todo',
     descripcion:
@@ -52,7 +52,7 @@ const funciones = [
   },
   {
     icon: History,
-    color: 'text-primary',
+    color: 'text-accent',
     fondo: 'bg-primary/10',
     titulo: 'Transcripción automática',
     descripcion:
@@ -68,7 +68,7 @@ const funciones = [
   },
   {
     icon: CircleDot,
-    color: 'text-recording',
+    color: 'text-recording-fg',
     fondo: 'bg-recording/10',
     titulo: 'Grabación con consentimiento',
     descripcion:
@@ -101,7 +101,7 @@ export default function LandingSections() {
       <section className="px-5 py-16 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <div className="mb-8 text-center">
-            <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-primary">
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-accent">
               El problema
             </p>
             <h2 className="text-title font-bold sm:text-2xl">
@@ -141,7 +141,7 @@ export default function LandingSections() {
       <section id="funciones" className="scroll-mt-14 bg-panel px-5 py-16 sm:py-20">
         <div className="mx-auto max-w-5xl">
           <div className="mb-8 text-center">
-            <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-primary">
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-accent">
               Funciones
             </p>
             <h2 className="text-title font-bold sm:text-2xl">
@@ -194,7 +194,7 @@ export default function LandingSections() {
       <section id="como-funciona" className="scroll-mt-14 px-5 py-16 sm:py-20">
         <div className="mx-auto max-w-5xl">
           <div className="mb-10 text-center">
-            <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-primary">
+            <p className="mb-3 text-[10px] font-semibold uppercase tracking-widest text-accent">
               Cómo funciona
             </p>
             <h2 className="text-title font-bold sm:text-2xl">

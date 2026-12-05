@@ -43,7 +43,7 @@ export default function DetalleSesion() {
   }
 
   return (
-    <div className="flex min-h-full gap-6 px-8 py-6">
+    <div className="flex min-h-full gap-6 px-4 py-6 md:px-8">
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         <Link to={canal ? rutas.canal(serverId, canal.canalId) : rutas.sesiones(serverId)} className="inline-flex items-center gap-1.5 self-start text-small text-muted hover:text-fg">
           <ArrowLeft className="size-4" /> Volver a {canal?.nombre ?? 'el historial'}
@@ -75,7 +75,7 @@ export default function DetalleSesion() {
               </div>
             </header>
 
-            <div role="tablist" aria-label="Contenido de la sesión" className="flex gap-6 border-b border-line">
+            <div role="tablist" aria-label="Contenido de la sesión" className="flex gap-6 overflow-x-auto border-b border-line">
               {(
                 [
                   ['transcripcion', 'Transcripción', FileText],

@@ -58,7 +58,7 @@ function HistorialServidor({ serverId }: { serverId: string }) {
   const visibles = filtrando ? sesiones : sesiones.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
 
   return (
-    <div className="flex flex-col gap-6 px-12 pt-9 pb-8">
+    <div className="flex flex-col gap-6 px-4 pt-6 pb-8 md:px-12 md:pt-9">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-title font-bold tracking-tight">Historial de sesiones</h1>
@@ -132,7 +132,7 @@ function HistorialServidor({ serverId }: { serverId: string }) {
                   onClick={() => navigate(rutas.sesion(serverId, s.sesionId))}
                   onKeyDown={(e) => e.key === 'Enter' && navigate(rutas.sesion(serverId, s.sesionId))}
                   tabIndex={0}
-                  className="h-[60px] cursor-pointer border-t border-line text-body transition-colors hover:bg-raised/60 focus-visible:bg-raised/60 focus-visible:outline-none"
+                  className="h-[60px] cursor-pointer border-t border-line text-body transition-colors hover:bg-raised/60 focus-visible:bg-raised/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 >
                   <td className="py-2 pr-4 pl-5">
                     <span className="flex items-center gap-2 font-medium"><Headphones className="size-[18px] text-muted" /> {channelService.find(s.canalId)?.nombre}</span>

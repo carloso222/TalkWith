@@ -32,8 +32,8 @@ export default function ControlBar({ silenciado, onMic, onAjustes, subtitulos, o
   const etiquetaGrabar = grabando ? 'Detener grabación' : esperando ? 'Ver solicitud de grabación' : 'Grabar la sesión'
 
   return (
-    <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-panel p-2 shadow-high">
-      <Boton label={silenciado ? 'Activar micrófono' : 'Silenciar micrófono'} activo={false} onClick={onMic} className={silenciado ? 'bg-recording/15 text-recording hover:bg-recording/25' : undefined}>
+    <div className="absolute bottom-4 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center justify-center gap-1 rounded-full md:bottom-6 md:gap-2 border border-line bg-panel p-2 shadow-high">
+      <Boton label={silenciado ? 'Activar micrófono' : 'Silenciar micrófono'} activo={false} onClick={onMic} className={silenciado ? 'bg-recording/15 text-recording-fg hover:bg-recording/25' : undefined}>
         {silenciado ? <MicOff className="size-[18px]" /> : <Mic className="size-[18px]" />}
       </Boton>
       <Boton label="Ajustes de audio" onClick={onAjustes}>

@@ -2,6 +2,7 @@ import { Check, CircleDot, Clock, Download, Info, Pause, Play, Trash2, Upload } 
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
+import ErrorCarga from '../../components/ui/ErrorCarga'
 import { useService } from '../../hooks/useService'
 import { cn } from '../../lib/cn'
 import type { GrabacionItem } from '../../mocks/recordings'
@@ -14,7 +15,7 @@ export default function Grabaciones() {
   const { serverId = '' } = useParams()
   const notify = useUiStore((s) => s.notify)
   const confirm = useUiStore((s) => s.confirm)
-  const { data, loading } = useService(() => recordingLibraryService.getByServer(serverId), [serverId])
+  const { data, loading, error, recargar } = useService(() => recordingLibraryService.getByServer(serverId), [serverId])
 
   // grabación que está sonando (una a la vez); null = ninguna
   const [reproduciendoId, setReproduciendoId] = useState<string | null>(null)
@@ -77,12 +78,12 @@ export default function Grabaciones() {
   const porcentaje = resumen ? Math.min(100, (resumen.usadoMb / resumen.limiteMb) * 100) : 0
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-8 py-10">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10">
       <h1 className="text-title font-bold">Grabaciones</h1>
       <p className="mt-1 text-small text-muted">Audios grabados con el consentimiento de todos los participantes</p>
 
       <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Stat icono={<CircleDot className="size-5" />} tono="bg-recording/15 text-recording" valor={`${resumen?.esteMes ?? 0} grabaciones`} etiqueta="Este mes" />
+        <Stat icono={<CircleDot className="size-5" />} tono="bg-recording/15 text-recording-fg" valor={`${resumen?.esteMes ?? 0} grabaciones`} etiqueta="Este mes" />
         <Stat icono={<Clock className="size-5" />} tono="bg-primary/15 text-indigo-400" valor={resumen?.duracionTotal ?? '—'} etiqueta="Duración total" />
         <Stat icono={<Upload className="size-5" />} tono="bg-voice/15 text-voice" valor={resumen ? `${resumen.usadoMb} MB de ${resumen.limiteMb / 1024} GB` : '—'} etiqueta="Almacenamiento usado">
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuenow={Math.round(porcentaje)} aria-valuemin={0} aria-valuemax={100}>
@@ -94,6 +95,8 @@ export default function Grabaciones() {
       <div className="mt-6 overflow-hidden rounded-xl border border-line bg-panel">
         {loading ? (
           <div className="h-72 animate-pulse bg-raised/30" aria-busy />
+        ) : error ? (
+          <ErrorCarga titulo="No pudimos cargar las grabaciones" mensaje={error} onReintentar={recargar} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
             <CircleDot className="size-8 text-muted" />
@@ -156,7 +159,7 @@ export default function Grabaciones() {
                           <button onClick={() => void descargar(g)} aria-label={`Descargar ${g.titulo}`} title="Descargar" className="rounded-lg p-2 text-muted transition-colors hover:bg-raised hover:text-fg">
                             <Download className="size-4" />
                           </button>
-                          <button onClick={() => eliminar(g)} aria-label={`Eliminar ${g.titulo}`} title="Eliminar" className="rounded-lg p-2 text-recording transition-colors hover:bg-recording/15">
+                          <button onClick={() => eliminar(g)} aria-label={`Eliminar ${g.titulo}`} title="Eliminar" className="rounded-lg p-2 text-recording-fg transition-colors hover:bg-recording/15">
                             <Trash2 className="size-4" />
                           </button>
                         </div>

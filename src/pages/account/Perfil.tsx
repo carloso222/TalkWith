@@ -80,12 +80,12 @@ export default function Perfil() {
   }
 
   return (
-    <div className="flex flex-col gap-6 px-12 pt-9 pb-8">
+    <div className="flex flex-col gap-6 px-4 pt-6 pb-8 md:px-12 md:pt-9">
       <h1 className="text-title font-bold">Tu perfil</h1>
 
-      <div className="flex items-start gap-6">
+      <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
         {/* Tarjeta de usuario */}
-        <aside className="flex w-[300px] shrink-0 flex-col items-center gap-3.5 rounded-2xl border border-line bg-panel p-6">
+        <aside className="flex w-full shrink-0 flex-col lg:w-[300px] items-center gap-3.5 rounded-2xl border border-line bg-panel p-6">
           <Avatar uid={usuario.uid} size="xl" presencia />
           <div className="flex flex-col items-center gap-1 text-center">
             <p className="text-heading font-semibold">{usuario.nombre}</p>
@@ -108,7 +108,7 @@ export default function Perfil() {
         {/* Preferencias */}
         <section className="flex min-w-0 flex-1 flex-col gap-5 rounded-2xl border border-line bg-panel p-6">
           <h2 className="text-subtitle font-semibold">Información personal</h2>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <Field label="Nombre visible" value={form.nombre} maxLength={32} onChange={(e) => set('nombre', e.target.value)} error={errorNombre} />
             <Field label="Nombre de usuario" value={form.usuario} spellCheck={false} onChange={(e) => set('usuario', e.target.value.replace(/^@/, '').toLowerCase())} error={errorUsuario} />
             <Field label="Estado" value={form.estado} maxLength={40} placeholder="¿Qué estás haciendo?" onChange={(e) => set('estado', e.target.value)} />
