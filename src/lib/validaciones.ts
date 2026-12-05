@@ -133,3 +133,17 @@ export function validarAcceso(datos: DatosAcceso, modo: 'entrar' | 'crear') {
 
   return errores
 }
+
+/* ---------- imagen del servidor ---------- */
+
+export const IMAGEN = {
+  tipos: ['image/png', 'image/jpeg'],
+  maxMb: 5,
+}
+
+/** Revisa tipo (png o jpeg) y peso (máx. 5 MB) de la imagen. Devuelve el motivo del rechazo, o null si es válida. */
+export function validarImagen(archivo: Pick<File, 'type' | 'size'>): 'tipo' | 'tamano' | null {
+  if (!IMAGEN.tipos.includes(archivo.type)) return 'tipo'
+  if (archivo.size > IMAGEN.maxMb * 1024 * 1024) return 'tamano'
+  return null
+}

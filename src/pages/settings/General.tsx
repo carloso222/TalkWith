@@ -4,12 +4,12 @@ import { useParams } from 'react-router'
 import Button from '../../components/ui/Button'
 import { Field, TextArea } from '../../components/ui/Field'
 import ServerIcon from '../../components/ui/ServerIcon'
+import { IMAGEN, validarImagen } from '../../lib/validaciones'
 import { serverService } from '../../services'
 import { useUiStore } from '../../store/uiStore'
 import Seccion from './Seccion'
 
 const MAX_NOMBRE = 50
-const MAX_IMAGEN_MB = 5
 
 /** Figma 24 · Información general. Los cambios no se guardan en ningún lado. */
 export default function General() {
@@ -28,8 +28,13 @@ export default function General() {
 
   const elegirImagen = (f: File | undefined) => {
     if (!f) return
-    if (f.size > MAX_IMAGEN_MB * 1024 * 1024) {
-      notify('error', 'No se pudo subir la imagen', `El archivo supera los ${MAX_IMAGEN_MB} MB. Intenta con una imagen más ligera.`)
+    const motivo = validarImagen(f)
+    if (motivo === 'tipo') {
+      notify('error', 'No se pudo subir la imagen', 'Usa una imagen PNG o JPEG.')
+      return
+    }
+    if (motivo === 'tamano') {
+      notify('error', 'No se pudo subir la imagen', `El archivo supera los ${IMAGEN.maxMb} MB. Intenta con una imagen más ligera.`)
       return
     }
     setImagen(URL.createObjectURL(f))
