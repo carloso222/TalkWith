@@ -150,7 +150,7 @@ Cada una se midió antes y después. Detalle y método en [docs/medicion/optimiz
 | Optimización | Métrica | Antes | Después |
 |---|---|---|---|
 | Carga diferida de rutas (`React.lazy` + `Suspense`, fallback con `role="status"`) y vendors en chunks propios (`codeSplitting` de Rolldown) | Chunk más grande | 1,212.07 kB (gzip 362.99 kB) | 494.46 kB (gzip 149.22 kB) |
-| | JS inicial (`index` + `modulepreload`) | 1,212.07 kB (gzip 362.99 kB) | 1,026.72 kB (gzip 318.75 kB) |
+| | JS inicial (`index` + `modulepreload`) | 1,212.07 kB (gzip 362.99 kB) | 1,026.94 kB (gzip 318.85 kB) |
 | | Advertencia «chunks larger than 500 kB» | Sí | No (build sin advertencias) |
 | Debounce de 300 ms en la búsqueda global | Consultas al teclear «hola mundo» | 10 | 1 |
 | Resultados de búsqueda de 20 en 20 («Mostrar más») | Elementos renderizados con 50 resultados | 50 | 20 |
@@ -194,10 +194,10 @@ src/
   components/
     ui/          Button, Field, Modal, Avatar, Badge, Switch, Checkbox, Dropdown, Highlight, ServerIcon, Logo
     layout/      AppLayout, ServerBar, ChannelSidebar, TopBar, UserPanel, DemoPanel
-    feedback/    ToastHost, ConfirmHost, Placeholder
+    feedback/    ToastHost, ConfirmHost
   pages/         una carpeta por sección (auth, dashboard, channels, voice, history...)
   hooks/         "directivas": useAutoScroll, useClickOutside, useDebounce, useHotkey...
-  services/      acceso a datos simulado (Promise + retardo, sin API)
+  services/      acceso a datos: Firebase Auth, Firestore y Socket.io (las pantallas solo usan esto)
   guards/        ProtectedRoute, GuestRoute, MemberGuard, RoleGuard, Can
   routes/        AppRouter.tsx (mapa de rutas ↔ pantallas del Figma)
   store/         Zustand: authStore (sesión de Firebase Auth), datosStore (caché de Firestore), uiStore (toasts y confirmaciones)
@@ -340,7 +340,7 @@ Usa siempre los helpers de `src/lib/routes.ts` (`rutas.canal(serverId, canalId)`
 
 ## Reparto de pantallas
 
-Cada página que todavía no está hecha muestra un aviso **"Por construir"** con su número de Figma y su responsable. Para construirla, reemplaza el `<Placeholder>` del archivo por la vista real.
+Las 29 pantallas del Figma están construidas. Responsables:
 
 | Responsable | Pantallas | Archivos |
 |---|---|---|
@@ -351,24 +351,23 @@ Cada página que todavía no está hecha muestra un aviso **"Por construir"** co
 ## Reglas del equipo
 
 1. **Las pantallas no llaman a Firebase ni a ninguna API.** Los datos salen de `services/`. Si necesitas un dato nuevo, expónlo desde un servicio sin cambiar la firma de los que ya existen.
-2. **Las confirmaciones no borran nada.** Se pregunta con `confirm()` y, si aceptan, solo se muestra un toast.
+2. **Confirmaciones y avisos.** Las confirmaciones usan `useUiStore().confirm()` y las notificaciones `notify()`.
 3. **Usa los tokens del Figma.** Clases como `bg-panel`, `bg-raised`, `border-line`, `text-muted`, `bg-primary`, `text-voice` o `text-recording`, y la escala tipográfica `text-title`, `text-heading`, `text-body`, `text-small` y `text-caption`. Están definidos en `src/index.css`. Evita poner colores hex sueltos.
 4. **Reutiliza los componentes base** (`Button`, `Field`, `Modal`, `Avatar`, `Badge`, `Switch`, `Checkbox`, `Dropdown`, `Highlight`) antes de crear otros nuevos.
 5. **TypeScript estricto.** Antes de abrir un PR, `npm run build` y `npm run lint` deben pasar sin errores.
 
 ## Flujo de trabajo con Git
 
-- `main`: solo lo que se entrega. No se sube nada directo.
-- `develop`: integración.
-- `feature/<pantalla>`: una rama por tarea, por ejemplo `feature/canal-texto` o `feature/landing`.
+- `main`: solo lo que se entrega. No se sube nada directo; todo entra por Pull Request.
+- `feature/<tarea>`: una rama por tarea, por ejemplo `feature/tw19-grabacion` o `feature/entrega-5`.
 
 ```bash
-git checkout develop && git pull
-git checkout -b feature/mi-pantalla
+git checkout main && git pull
+git checkout -b feature/mi-tarea
 # ...trabajo...
 git add . && git commit -m "Canal de texto: lista de mensajes y caja de escritura"
-git push -u origin feature/mi-pantalla
-# Abre un Pull Request hacia develop y pide revisión a otro integrante
+git push -u origin feature/mi-tarea
+# Abre un Pull Request hacia main y pide revisión a otro integrante
 ```
 
 Cada integrante toma las capturas de sus pantallas y escribe un párrafo por cada una para el documento de la entrega.

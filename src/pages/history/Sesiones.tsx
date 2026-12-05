@@ -132,7 +132,7 @@ function HistorialServidor({ serverId }: { serverId: string }) {
                   onClick={() => navigate(rutas.sesion(serverId, s.sesionId))}
                   onKeyDown={(e) => e.key === 'Enter' && navigate(rutas.sesion(serverId, s.sesionId))}
                   tabIndex={0}
-                  className="h-[60px] cursor-pointer border-t border-line text-body transition-colors hover:bg-raised/60 focus-visible:bg-raised/60 focus-visible:outline-none"
+                  className="h-[60px] cursor-pointer border-t border-line text-body transition-colors hover:bg-raised/60 focus-visible:bg-raised/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 >
                   <td className="py-2 pr-4 pl-5">
                     <span className="flex items-center gap-2 font-medium"><Headphones className="size-[18px] text-muted" /> {channelService.find(s.canalId)?.nombre}</span>

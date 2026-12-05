@@ -17,8 +17,8 @@ Firebase, socket.io-client y React.
 | Chunks de JS | 1 | 52 (entrada, 5 vendors, una por pantalla y piezas compartidas) |
 | Chunk más grande | 1,212.07 kB (gzip 362.99 kB) | 494.46 kB (gzip 149.22 kB), `vendor-firestore` |
 | Advertencia "chunks larger than 500 kB" | Sí | No (0 advertencias) |
-| JS inicial (index + modulepreload de `index.html`) | 1,212.07 kB / gzip 362.99 kB | 1,026.72 kB / gzip 318.75 kB |
-| Pantallas que ya no van en el JS inicial | 0 | 14 (p. ej. Canal 58.60 kB, Configuración 29.74 kB, Detalle de sesión 18.75 kB, Layout 17.65 kB) |
+| JS inicial (index + modulepreload de `index.html`) | 1,212.07 kB / gzip 362.99 kB | 1,026.94 kB / gzip 318.85 kB |
+| Pantallas que ya no van en el JS inicial | 0 | 14 (p. ej. Canal 59.07 kB, Configuración 30.24 kB, Detalle de sesión 18.86 kB, Layout 19.02 kB) |
 
 Nota: el JS inicial baja un 15 %, no más, porque Landing y Login ya importan el servicio de sesión, que arrastra Firebase
 Auth y Firestore. Moverlos a una carga diferida real exigiría cambiar cuándo se inicia la sesión; queda fuera de esta entrega.

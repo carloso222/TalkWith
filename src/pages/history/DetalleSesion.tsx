@@ -75,7 +75,7 @@ export default function DetalleSesion() {
               </div>
             </header>
 
-            <div role="tablist" aria-label="Contenido de la sesión" className="flex gap-6 border-b border-line">
+            <div role="tablist" aria-label="Contenido de la sesión" className="flex gap-6 overflow-x-auto border-b border-line">
               {(
                 [
                   ['transcripcion', 'Transcripción', FileText],
