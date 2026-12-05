@@ -34,3 +34,6 @@ blob-report
 *.njsproj
 *.sln
 *.sw?
+
+# Cobertura de pruebas (vitest)
+coverage
