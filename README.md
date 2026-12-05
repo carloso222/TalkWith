@@ -2,33 +2,106 @@
 
 Plataforma de comunidades con canales de texto y voz, subtítulos en vivo, transcripción con búsqueda y grabación con consentimiento.
 
-**Entrega de Avances 1 — Vistas del proyecto.** Solo interfaz: datos de ejemplo en el código y navegación con React Router. No hay peticiones a ninguna API.
+Es una app web tipo Discord: servidores con canales de texto y voz, llamadas de voz P2P con WebRTC, subtítulos en vivo generados en el navegador (Web Speech API), transcripciones con autor y hora que se pueden buscar, y grabación de la llamada (MediaRecorder) que solo empieza cuando **todas** las personas aceptan. El procesamiento de voz y la grabación ocurren en el cliente; no hay servidor de medios.
+
+**Entrega 5 — cierre del desarrollo.** Optimizaciones medidas, diseño responsivo a 375 px, accesibilidad, pruebas con cobertura y esta documentación.
 
 - Diseño: [Figma — TalkWith Mockups](https://www.figma.com/design/Qzs5kauHqUQsE5qQSLn60H/TalkWith-%E2%80%94-Mockups--Copy-?node-id=1-2) (pantallas 01–29)
 - Equipo: Diego Gómez, Isaian Ayala, Carlos Olmedo
 
-## Cómo correrlo
+| Capa | Tecnología |
+|---|---|
+| Frontend | React 19, Vite 8, TypeScript estricto, Tailwind 4, Zustand, React Router |
+| Datos y sesión | Firebase Auth (Google y correo/contraseña) y Cloud Firestore |
+| Tiempo real | Escuchas de Firestore (`onSnapshot`) y servidor Node + Express + Socket.io (`server/`) |
+| Voz | WebRTC P2P en malla, con STUN y TURN opcional |
+| Audios grabados | Supabase Storage, bucket privado; la llave solo vive en `server/.env` |
 
-Necesitas Node.js 20 o más reciente.
+## Instalación
+
+Necesitas Node.js 20 o más reciente. Para los emuladores y las pruebas de reglas también necesitas Java 21.
 
 ```bash
-npm install
+npm install                 # frontend
+cd server && npm install    # servidor de Socket.io
+cp .env.example .env        # y llénalo; crea también server/.env (ver «Variables de entorno»)
+```
+
+## Cómo correrlo
+
+**Frontend**
+
+```bash
 npm run dev      # http://localhost:5173
 npm run build    # revisa tipos y genera dist/
+npm run preview  # sirve dist/ en http://localhost:4173
 npm run lint
 ```
 
-Las salas de voz necesitan el servidor de Socket.io de la carpeta `server/` (TW 05). Mira cómo correrlo en [server/README.md](server/README.md).
+**Servidor de Socket.io** (chat, salas de voz, señalización WebRTC y grabación). Detalles en [server/README.md](server/README.md).
+
+```bash
+cd server
+npm run dev      # http://localhost:3000
+```
+
+**Emuladores de Firebase** (para trabajar sin tocar el proyecto real). Pon `VITE_USE_EMULATORS=true` en `.env`.
+
+```bash
+npm run emuladores                       # Auth, Firestore y Storage con el proyecto demo-talkwith
+npm run sembrar -- --uid=<uid>           # datos de ejemplo para un usuario que ya entró con el emulador
+```
 
 Para entrar a la app, ve a `/login` y pulsa **Continuar con Google**, o entra con correo y contraseña (o crea una cuenta con «Crea una»). Para usar correo en el proyecto real, el proveedor **Correo electrónico/contraseña** debe estar activado en Firebase Console > Authentication > Método de acceso.
+
+## Variables de entorno
+
+Ningún archivo `.env` se sube al repo (están en `.gitignore`). Hay plantillas en `.env.example` y `.env.e2e.example`; las variables de `server/.env` están en la tabla de abajo.
+
+**`.env` (frontend).** Las `VITE_*` terminan dentro del bundle, así que aquí no va nada secreto.
+
+| Variable | Para qué |
+|---|---|
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | Configuración web de Firebase (Consola > Configuración del proyecto > Tus apps > Web) |
+| `VITE_USE_EMULATORS` | `true` para usar los emuladores locales |
+| `VITE_SOCKET_URL` | URL del servidor de Socket.io (por defecto `http://localhost:3000`) |
+| `VITE_TURN_URL`, `VITE_TURN_USUARIO`, `VITE_TURN_CLAVE` | Opcionales: servidor TURN para redes que bloquean la conexión directa |
+
+**`.env.e2e` (pruebas e2e).** `E2E_BASE_URL` (vacía = Playwright levanta Vite en el puerto 5174), `E2E_FIREBASE_*` (la misma configuración web del proyecto contra el que se prueba), `E2E_SOCKET_URL`, y el correo y la contraseña de dos usuarios de prueba: `E2E_PROPIETARIO_CORREO`/`E2E_PROPIETARIO_CONTRASENA` y `E2E_MIEMBRO_CORREO`/`E2E_MIEMBRO_CONTRASENA`. En CI van en GitHub Secrets.
+
+**`server/.env` (servidor).**
+
+| Variable | Para qué |
+|---|---|
+| `PORT` | Puerto (Render lo pone solo) |
+| `CLIENT_URL` | Dominios del frontend que pueden conectarse, separados por coma |
+| `FIREBASE_PROJECT_ID` | Id del proyecto de Firebase |
+| `FIREBASE_SERVICE_ACCOUNT` | **Secreta, solo producción.** El JSON de la cuenta de servicio de Firebase en una sola línea (Consola > Configuración > Cuentas de servicio > Generar nueva clave privada). Con ella `firebase-admin` valida los tokens de los clientes y escribe en Firestore. Con emuladores no hace falta |
+| `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST` | Solo con emuladores (`127.0.0.1:8080` y `127.0.0.1:9099`) |
+| `SUPABASE_URL` | URL del proyecto de Supabase donde se guardan los audios |
+| `SUPABASE_SERVICE_KEY` | **Secreta.** Llave *secret* (`sb_secret_…`) o `service_role` de Supabase. El servidor la usa para crear enlaces firmados de subida y de reproducción (1 hora) sobre el bucket privado. Nunca va en el frontend |
+
+## Usuarios de prueba
+
+Las contraseñas reales no se publican; cada integrante las tiene en su `.env.e2e`.
+
+| Rol | Correo de ejemplo | Para qué |
+|---|---|---|
+| Propietario | `propietario@ejemplo.com` | Crea servidores, canales e invitaciones; ve la configuración |
+| Administrador | `admin@ejemplo.com` | Gestiona canales y miembros, pero no asigna admins ni borra el servidor |
+| Miembro | `miembro@ejemplo.com` | Chatea, entra a voz y consulta el historial; ve la vista 403 en `/ajustes` |
+
+Las e2e solo necesitan el propietario y el miembro.
 
 ## Pruebas
 
 | Tipo | Comando | Qué usa |
 |---|---|---|
 | Unitarias y de componentes | `npm test` | Vitest + Testing Library. Simulan Firebase y el socket (no hacen peticiones reales) |
+| Cobertura | `npm run test:coverage` | Vitest + `@vitest/coverage-v8` sobre `src/services`, `src/guards` y `src/lib`. Falla si baja del 60 %. Reporte HTML en `coverage/index.html` |
 | Reglas de Firestore | `npm run test:reglas` | Emulador de Firebase (necesita Java 21) |
 | Servidor de Socket.io | `cd server && npm test` | `node --test` |
+| Responsivo a 375 px | `npm run test:responsivo` | Playwright contra `npm run preview`: revisa que `/`, `/login` y `/registro` no tengan scroll horizontal ni errores de consola, y guarda capturas en `docs/capturas/movil/` |
 | Punta a punta (e2e) | `npm run e2e` | Playwright contra la **API real** (Firebase Auth + Firestore) |
 
 ### Pruebas e2e (Playwright)
@@ -67,8 +140,48 @@ Si `E2E_BASE_URL` está vacía, Playwright levanta la app con Vite en `http://lo
 - **Cada prueba crea sus propios datos.** Antes de empezar crea en Firestore un servidor con nombre único (`E2E-<timestamp>`), con su invitación y, si la prueba lo necesita, con el miembro dentro. Al terminar lo borra aunque la prueba falle: borra canales, miembros e invitación, y elimina el servidor con su lápida, como exigen las reglas. Por eso las pruebas pueden correr varias veces seguidas, en paralelo y en cualquier orden. Este código está en `e2e/soporte/api.ts` y `e2e/soporte/fixtures.ts`.
   - Solo queda la membresía del propietario de cada servidor borrado, porque las reglas no dejan que nadie la borre. Sin el servidor ya no se puede leer.
 - **Login por la API.** `e2e/auth.setup.ts` inicia sesión con el SDK de Firebase desde Node y guarda el `storageState` de cada rol con el usuario en `localStorage`. Al cargar, Firebase Auth lo pasa a IndexedDB. El login por la interfaz se prueba en `crud-canales.spec.ts` y `sesion.spec.ts`.
-- **Todos los flujos corren contra la API real**, incluido el de tiempo real. Las listas de la app se leen en vivo desde Firestore (`onSnapshot`), así que no hace falta el servidor de Socket.io ni el servidor de prueba.
+- **Todos los flujos corren contra la API real**, incluido el de tiempo real. El flujo `tiempo-real.spec.ts` comprueba las **escuchas de Firestore** (`onSnapshot`), que son la API real de la que la app lee las listas en vivo; **no** prueba Socket.io. Por eso no hace falta levantar el servidor de Socket.io ni un servidor de prueba. El chat y las salas de voz por Socket.io se prueban en `server/` con `node --test`.
 - **Margen de espera en tiempo real.** Lo que cruza de una sesión a otra se espera hasta 45 s. Firestore lo entrega en unos 150 ms (medido desde Node), pero el canal de streaming del navegador a veces lo retiene de 15 a 30 s.
+
+## Optimizaciones (Entrega 5)
+
+Cada una se midió antes y después. Detalle y método en [docs/medicion/optimizaciones.md](docs/medicion/optimizaciones.md); salida completa del build en `docs/medicion/bundle-antes.txt` y `bundle-despues.txt`.
+
+| Optimización | Métrica | Antes | Después |
+|---|---|---|---|
+| Carga diferida de rutas (`React.lazy` + `Suspense`, fallback con `role="status"`) y vendors en chunks propios (`codeSplitting` de Rolldown) | Chunk más grande | 1,212.07 kB (gzip 362.99 kB) | 494.46 kB (gzip 149.22 kB) |
+| | JS inicial (`index` + `modulepreload`) | 1,212.07 kB (gzip 362.99 kB) | 1,026.72 kB (gzip 318.75 kB) |
+| | Advertencia «chunks larger than 500 kB» | Sí | No (build sin advertencias) |
+| Debounce de 300 ms en la búsqueda global | Consultas al teclear «hola mundo» | 10 | 1 |
+| Resultados de búsqueda de 20 en 20 («Mostrar más») | Elementos renderizados con 50 resultados | 50 | 20 |
+| Fuente de Google sin bloquear el primer pintado (`media="print"` + `onload`, con `preconnect`) | Recursos que bloquean el render en `/login` (ahorro estimado por Lighthouse) | 2: fuente + CSS propio (1,200 ms) | 1: solo el CSS propio (150 ms) |
+
+El JS inicial baja solo un 15 % porque Landing y Login ya importan el servicio de sesión, que arrastra Firebase Auth y Firestore. Las 14 pantallas con sesión sí salieron del bundle inicial.
+
+## Lighthouse (móvil)
+
+Build de producción (`npm run build && npm run preview`), Lighthouse 12 en modo móvil por defecto con `--chrome-flags="--headless=new"`. Reportes HTML y JSON en `docs/lighthouse/antes/` y `docs/lighthouse/despues/`.
+
+| Vista | Momento | Performance | Accessibility | Best Practices | SEO |
+|---|---|---|---|---|---|
+| `/` (landing) | Antes | 74 | 94 | 100 | 82 |
+| `/` (landing) | Después | **85** | **100** | 100 | **100** |
+| `/login` | Antes | 67 | 95 | 100 | 82 |
+| `/login` | Después | **75** | **100** | 100 | **100** |
+
+Qué subió los puntajes: contraste de los tokens `primary` y `recording` (AA), `<meta name="description">`, `robots.txt`, carga diferida de rutas y la fuente sin bloquear el pintado.
+
+**`/login` no llega a la meta de Performance ≥ 80 (queda en 75–76 en tres corridas).** Su LCP es de unos 5.2 s y el 91 % es *render delay*: el texto aparece hasta que el navegador termina de descargar y ejecutar el JS inicial, que incluye `vendor-firestore` (494 kB). La pantalla de login espera a que Firebase Auth diga si ya hay una sesión, y el servicio de sesión importa Firestore para leer el perfil. Bajar de ahí exige cargar Firestore de forma diferida, es decir, cambiar cómo se inicia la sesión en `src/lib/firebase.ts` y en todos los servicios; no se hizo porque esta es la última entrega antes de la presentación y el riesgo de romper el login era alto.
+
+## Problemas conocidos
+
+- **Supabase gratis se pausa tras 7 días sin uso.** Si nadie usa el proyecto en una semana, las grabaciones no suben ni se reproducen hasta reactivarlo en el panel de Supabase.
+- **Los subtítulos solo funcionan en Chrome y Edge.** Firefox y Safari no tienen la Web Speech API de reconocimiento; la llamada funciona, pero sin subtítulos.
+- **WebRTC P2P recomendado hasta 6 personas.** Cada par abre su propia conexión (malla); con más gente sube mucho el consumo de red y CPU.
+- **El login con Google no se automatiza en e2e.** Google bloquea navegadores automatizados; las e2e entran con correo y contraseña, y Google se prueba a mano.
+- **`/login` tiene Performance 75 en Lighthouse móvil** (ver la sección anterior).
+- Las salas de voz viven en memoria del servidor: si se reinicia, las sesiones abiertas se quedan sin hora de fin.
+- En algunas redes (por ejemplo, la de la escuela) la llamada necesita un servidor TURN (`VITE_TURN_*`).
 
 ## Tecnologías
 
@@ -237,7 +350,7 @@ Cada página que todavía no está hecha muestra un aviso **"Por construir"** co
 
 ## Reglas del equipo
 
-1. **Nada de llamadas a API.** Los datos salen de `services/` (que leen `mocks/`). Si necesitas un dato nuevo, agrégalo en `mocks/data.ts` y expónlo desde un servicio.
+1. **Las pantallas no llaman a Firebase ni a ninguna API.** Los datos salen de `services/`. Si necesitas un dato nuevo, expónlo desde un servicio sin cambiar la firma de los que ya existen.
 2. **Las confirmaciones no borran nada.** Se pregunta con `confirm()` y, si aceptan, solo se muestra un toast.
 3. **Usa los tokens del Figma.** Clases como `bg-panel`, `bg-raised`, `border-line`, `text-muted`, `bg-primary`, `text-voice` o `text-recording`, y la escala tipográfica `text-title`, `text-heading`, `text-body`, `text-small` y `text-caption`. Están definidos en `src/index.css`. Evita poner colores hex sueltos.
 4. **Reutiliza los componentes base** (`Button`, `Field`, `Modal`, `Avatar`, `Badge`, `Switch`, `Checkbox`, `Dropdown`, `Highlight`) antes de crear otros nuevos.
