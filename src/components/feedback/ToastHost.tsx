@@ -5,8 +5,8 @@ import type { TipoToast } from '../../types'
 
 const estilo: Record<TipoToast, { icono: typeof Check; clase: string }> = {
   exito: { icono: Check, clase: 'bg-online/15 text-online' },
-  info: { icono: Info, clase: 'bg-primary/15 text-primary' },
-  error: { icono: AlertTriangle, clase: 'bg-recording/15 text-recording' },
+  info: { icono: Info, clase: 'bg-primary/15 text-accent' },
+  error: { icono: AlertTriangle, clase: 'bg-recording/15 text-recording-fg' },
 }
 
 /** Notificaciones (pantalla 09 del Figma). Se monta una vez en App. */

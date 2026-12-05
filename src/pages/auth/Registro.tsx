@@ -81,7 +81,7 @@ export default function Registro() {
             <Avatar uid={cuenta.uid} size="lg" />
             <div className="flex flex-col gap-1">
               <p className="text-small font-medium">{conGoogle ? 'Foto de tu cuenta de Google' : 'Tu avatar'}</p>
-              <button type="button" onClick={() => notify('info', 'Cambiar foto', conGoogle ? 'En esta entrega la foto se toma de tu cuenta de Google.' : 'En esta entrega el avatar usa tus iniciales.')} className="self-start text-small font-medium text-primary hover:underline">
+              <button type="button" onClick={() => notify('info', 'Cambiar foto', conGoogle ? 'En esta entrega la foto se toma de tu cuenta de Google.' : 'En esta entrega el avatar usa tus iniciales.')} className="self-start text-small font-medium text-accent hover:underline">
                 Cambiar foto
               </button>
             </div>
@@ -132,7 +132,7 @@ export default function Registro() {
             <Checkbox checked={grabacion} onChange={setGrabacion}>
               Entiendo que las llamadas pueden transcribirse y que una grabación solo inicia con el consentimiento de todos.
             </Checkbox>
-            {tocado.casillas && errores.casillas && <p className="text-caption text-recording">{errores.casillas}</p>}
+            {tocado.casillas && errores.casillas && <p className="text-caption text-recording-fg">{errores.casillas}</p>}
           </div>
 
           <Button type="submit" block loading={enviando}>
@@ -141,7 +141,7 @@ export default function Registro() {
 
           <p className="text-center text-small text-muted">
             ¿Ya tienes una cuenta?{' '}
-            <Link to={rutas.login} className="font-medium text-primary hover:underline">
+            <Link to={rutas.login} className="font-medium text-accent hover:underline">
               Inicia sesión
             </Link>
           </p>

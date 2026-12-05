@@ -29,7 +29,7 @@ export default function Placeholder({ num, titulo, responsable, descripcion, enl
         <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-1">
           <LayoutTemplate className="size-3.5" /> Figma {nums.join(' · ')}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-1 text-primary">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-1 text-accent">
           <User className="size-3.5" /> {responsable}
         </span>
         <span className="rounded-full bg-warning/15 px-2.5 py-1 text-warning">Por construir</span>

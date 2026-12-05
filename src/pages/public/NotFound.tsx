@@ -19,9 +19,9 @@ export default function NotFound() {
     <div className="relative flex min-h-full flex-col items-center justify-center gap-5 overflow-hidden px-4 text-center">
       <Halos />
       <span className="relative flex size-[72px] items-center justify-center rounded-[20px] border border-line bg-panel">
-        {sinPermiso ? <ShieldAlert className="size-8 text-warning" /> : <Compass className="size-8 text-primary" />}
+        {sinPermiso ? <ShieldAlert className="size-8 text-warning" /> : <Compass className="size-8 text-accent" />}
       </span>
-      <p className={`relative text-8xl font-bold ${sinPermiso ? 'text-warning' : 'text-primary'}`}>{sinPermiso ? '403' : '404'}</p>
+      <p className={`relative text-8xl font-bold ${sinPermiso ? 'text-warning' : 'text-accent'}`}>{sinPermiso ? '403' : '404'}</p>
       <h1 className="relative text-title font-bold">{sinPermiso ? 'No tienes permiso para ver esto' : 'No encontramos esta página'}</h1>
       <p className="relative max-w-[460px] text-muted">
         {sinPermiso
