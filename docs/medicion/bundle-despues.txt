@@ -1,0 +1,65 @@
+
+> talkwith@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 2180 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                1.10 kB │ gzip:   0.44 kB
+dist/assets/index-DfDbLrHv.css                57.37 kB │ gzip:  10.68 kB
+dist/assets/chevron-down-DU1a2RvO.js           0.16 kB │ gzip:   0.16 kB
+dist/assets/plus-DQKZfb-Z.js                   0.18 kB │ gzip:   0.17 kB
+dist/assets/arrow-left-CyUHIgnk.js             0.20 kB │ gzip:   0.18 kB
+dist/assets/upload-B9EqI-bE.js                 0.26 kB │ gzip:   0.21 kB
+dist/assets/useDebounce-mP-1VvTL.js            0.26 kB │ gzip:   0.21 kB
+dist/assets/download-BPN1UM51.js               0.26 kB │ gzip:   0.21 kB
+dist/assets/message-square-Dg7Vwu7-.js         0.26 kB │ gzip:   0.22 kB
+dist/assets/headphones-BxlVXGva.js             0.27 kB │ gzip:   0.20 kB
+dist/assets/globe-kswLzD_N.js                  0.27 kB │ gzip:   0.21 kB
+dist/assets/link-2-Dz2hBk5x.js                 0.27 kB │ gzip:   0.23 kB
+dist/assets/calendar-Dx-tM_Ci.js               0.29 kB │ gzip:   0.22 kB
+dist/assets/pencil-CyJ9tDNO.js                 0.31 kB │ gzip:   0.24 kB
+dist/assets/hash-Bv6gAGc9.js                   0.33 kB │ gzip:   0.21 kB
+dist/assets/users-BUy1Qk36.js                  0.34 kB │ gzip:   0.24 kB
+dist/assets/trash-Bnw9HEvS.js                  0.38 kB │ gzip:   0.25 kB
+dist/assets/ServerIcon-DVnBs6rN.js             0.39 kB │ gzip:   0.30 kB
+dist/assets/play-CXdG9dAg.js                   0.40 kB │ gzip:   0.27 kB
+dist/assets/file-text-CGX1fZEO.js              0.42 kB │ gzip:   0.27 kB
+dist/assets/useClickOutside-CBnPS3pv.js        0.49 kB │ gzip:   0.29 kB
+dist/assets/refresh-cw-B-JjnFkk.js             0.56 kB │ gzip:   0.35 kB
+dist/assets/useHotkey-Cqbro1eg.js              0.57 kB │ gzip:   0.38 kB
+dist/assets/Badge-FmFFbyI8.js                  0.63 kB │ gzip:   0.37 kB
+dist/assets/volume-2-DyenCQWH.js               0.65 kB │ gzip:   0.38 kB
+dist/assets/Segmented-CwBdjACw.js              0.65 kB │ gzip:   0.42 kB
+dist/assets/useService-tMXZvOKH.js             0.68 kB │ gzip:   0.41 kB
+dist/assets/useLlamadasServidor-R7FJLtPr.js    0.71 kB │ gzip:   0.42 kB
+dist/assets/rolldown-runtime-XKyaHtl9.js       0.72 kB │ gzip:   0.42 kB
+dist/assets/ModalServidor-COaUwjA3.js          0.76 kB │ gzip:   0.45 kB
+dist/assets/Highlight-yb3ejjQV.js              0.86 kB │ gzip:   0.48 kB
+dist/assets/Avatar-Bkeck7hP.js                 0.96 kB │ gzip:   0.57 kB
+dist/assets/Dropdown-t-4rSWoM.js               1.72 kB │ gzip:   0.93 kB
+dist/assets/NotFound-DfbIPY_U.js               2.26 kB │ gzip:   1.10 kB
+dist/assets/Unirse-Oa4xthFA.js                 3.80 kB │ gzip:   1.72 kB
+dist/assets/CrearServidor-BD5QnRlt.js          4.94 kB │ gzip:   2.14 kB
+dist/assets/Servidores-C3_HEpWb.js             5.35 kB │ gzip:   1.95 kB
+dist/assets/Registro-DyhkaAR5.js               5.39 kB │ gzip:   2.22 kB
+dist/assets/Dashboard-ClHt9NxN.js              6.79 kB │ gzip:   2.34 kB
+dist/assets/Grabaciones-DyLZbFoc.js            7.37 kB │ gzip:   2.53 kB
+dist/assets/Perfil-BfNaVwxo.js                 7.67 kB │ gzip:   2.94 kB
+dist/assets/Sesiones-7BwQT3JS.js               7.87 kB │ gzip:   2.90 kB
+dist/assets/Busqueda-nFFwTkL2.js               9.70 kB │ gzip:   3.55 kB
+dist/assets/vendor-firebase-Dpfavkxd.js       10.65 kB │ gzip:   4.20 kB
+dist/assets/validaciones-C9f9IdQr.js          17.22 kB │ gzip:   7.01 kB
+dist/assets/AppLayout-DZlhm-we.js             17.71 kB │ gzip:   5.52 kB
+dist/assets/DetalleSesion-CLP1mGz8.js         18.83 kB │ gzip:   6.27 kB
+dist/assets/Configuracion-DAs1pQCU.js         29.81 kB │ gzip:   8.68 kB
+dist/assets/vendor-socket-D-D3CT34.js         41.18 kB │ gzip:  12.87 kB
+dist/assets/Canal-Am13opA9.js                 58.68 kB │ gzip:  18.18 kB
+dist/assets/index-DKh8SWqf.js                 70.31 kB │ gzip:  22.74 kB
+dist/assets/vendor-auth-D60pyJUr.js           79.66 kB │ gzip:  23.75 kB
+dist/assets/vendor-react-BnI0xSdo.js         312.52 kB │ gzip:  98.54 kB
+dist/assets/vendor-firestore-BUJx1Joz.js     494.46 kB │ gzip: 149.22 kB
+
+✓ built in 852ms
