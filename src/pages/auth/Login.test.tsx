@@ -77,6 +77,25 @@ describe('Login', () => {
       expect(firebase.signInWithEmailAndPassword).not.toHaveBeenCalled()
     })
 
+    it('mientras se procesa deshabilita el envío y los campos, y los libera al terminar', async () => {
+      let resolver: (v: unknown) => void = () => {}
+      firebase.signInWithEmailAndPassword.mockReturnValue(new Promise((r) => { resolver = r }))
+      abrir()
+      await escribir('Correo', 'ana@correo.com')
+      await escribir('Contraseña', 'secreta123')
+      await userEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+
+      expect(screen.getByRole('button', { name: /Iniciar sesión/ })).toBeDisabled()
+      expect(botonGoogle()).toBeDisabled()
+      expect(screen.getByLabelText('Correo')).toBeDisabled()
+      // un segundo clic no manda otra petición
+      await userEvent.click(screen.getByRole('button', { name: /Iniciar sesión/ }))
+      expect(firebase.signInWithEmailAndPassword).toHaveBeenCalledTimes(1)
+
+      resolver({})
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeEnabled())
+    })
+
     it('da el mismo mensaje si el correo no existe o la contraseña está mal', async () => {
       abrir()
       await escribir('Correo', 'ana@correo.com')

@@ -2,6 +2,7 @@ import { Check, CircleDot, Clock, Download, Info, Pause, Play, Trash2, Upload } 
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
+import ErrorCarga from '../../components/ui/ErrorCarga'
 import { useService } from '../../hooks/useService'
 import { cn } from '../../lib/cn'
 import type { GrabacionItem } from '../../mocks/recordings'
@@ -14,7 +15,7 @@ export default function Grabaciones() {
   const { serverId = '' } = useParams()
   const notify = useUiStore((s) => s.notify)
   const confirm = useUiStore((s) => s.confirm)
-  const { data, loading } = useService(() => recordingLibraryService.getByServer(serverId), [serverId])
+  const { data, loading, error, recargar } = useService(() => recordingLibraryService.getByServer(serverId), [serverId])
 
   // grabación que está sonando (una a la vez); null = ninguna
   const [reproduciendoId, setReproduciendoId] = useState<string | null>(null)
@@ -94,6 +95,8 @@ export default function Grabaciones() {
       <div className="mt-6 overflow-hidden rounded-xl border border-line bg-panel">
         {loading ? (
           <div className="h-72 animate-pulse bg-raised/30" aria-busy />
+        ) : error ? (
+          <ErrorCarga titulo="No pudimos cargar las grabaciones" mensaje={error} onReintentar={recargar} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
             <CircleDot className="size-8 text-muted" />
