@@ -151,7 +151,7 @@ export default function Busqueda() {
 
         {/* Pestañas por tipo */}
         {consulta && (
-          <div role="tablist" className="flex items-center gap-1 px-5 pt-3">
+          <div role="tablist" className="flex flex-wrap items-center gap-1 px-5 pt-3">
             {(
               [
                 ['todo', 'Todo'],
@@ -175,7 +175,7 @@ export default function Busqueda() {
                 Quitar filtros
               </button>
             )}
-            <span className={cn('text-caption text-muted', !hayFiltros && 'ml-auto')}>
+            <span className={cn('whitespace-nowrap text-caption text-muted', !hayFiltros && 'ml-auto')}>
               {hayFiltros && <span aria-hidden className="mx-2">·</span>}
               {coincidencias.length} {coincidencias.length === 1 ? 'resultado' : 'resultados'} · Ordenado por relevancia
             </span>

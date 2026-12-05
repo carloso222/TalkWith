@@ -160,7 +160,14 @@ El JS inicial baja solo un 15 % porque Landing y Login ya importan el servicio d
 
 ## Lighthouse (móvil)
 
-Build de producción (`npm run build && npm run preview`), Lighthouse 12 en modo móvil por defecto con `--chrome-flags="--headless=new"`. Los reportes no se suben al repo (pesan unas 50 mil líneas). Para regenerarlos, con el preview corriendo:
+Build de producción (`npm run build && npm run preview`), Lighthouse 12 en modo móvil por defecto con `--chrome-flags="--headless=new"`. Los reportes completos están en `docs/lighthouse/`:
+
+| Vista | Antes | Después |
+|---|---|---|
+| `/` (landing) | [HTML](docs/lighthouse/antes/landing.report.html) · [JSON](docs/lighthouse/antes/landing.report.json) | [HTML](docs/lighthouse/despues/landing.report.html) · [JSON](docs/lighthouse/despues/landing.report.json) |
+| `/login` | [HTML](docs/lighthouse/antes/login.report.html) · [JSON](docs/lighthouse/antes/login.report.json) | [HTML](docs/lighthouse/despues/login.report.html) · [JSON](docs/lighthouse/despues/login.report.json) |
+
+Para regenerarlos, con el preview corriendo:
 
 ```bash
 npx lighthouse@12 http://localhost:4173/ --output=html --output=json --output-path=docs/lighthouse/despues/landing --chrome-flags="--headless=new"
