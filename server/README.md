@@ -67,7 +67,9 @@ El navegador nunca recibe la llave de Supabase, y el bucket no es público.
 | `servidor:ver` | cliente | `{ servidorId }` → responde `{ ok, llamadas }` |
 | `canal:entrar` | cliente | `{ servidorId, canalId }` (canal de texto) → responde `{ ok }` |
 | `canal:salir` | cliente | — |
-| `mensaje:enviar` | cliente | `{ servidorId, canalId, contenido }` → responde `{ ok, mensaje }` |
+| `mensaje:enviar` | cliente | `{ servidorId, canalId, contenido, adjunto? }` → responde `{ ok, mensaje }`. Con `adjunto` (id que dio `adjunto:subida`) el texto puede ir vacío |
+| `adjunto:subida` | cliente | `{ servidorId, canalId, nombre, tamano }` → `{ ok, id, url }` enlace firmado para subir el archivo (máximo 25 MB, solo extensiones permitidas; sin svg ni html) |
+| `adjunto:url` | cliente (quien ve el canal) | `{ servidorId, canalId, mensajeId }` → `{ ok, url }` enlace temporal para descargar el adjunto |
 | `mensaje:editar` | cliente | `{ servidorId, canalId, mensajeId, contenido }` → responde `{ ok, mensaje }`. Solo el autor |
 | `mensaje:borrar` | cliente | `{ servidorId, canalId, mensajeId }` → responde `{ ok }`. El autor, o un propietario o admin |
 | `rtc:senal` | cliente | `{ para: uid, datos: { tipo: 'oferta' \| 'respuesta' \| 'candidato', ... } }` |
@@ -75,7 +77,7 @@ El navegador nunca recibe la llave de Supabase, y el bucket no es público.
 | `grabacion:responder` | cliente | `{ id, acepta }` → responde `{ ok }`. Si alguien rechaza, se cancela para todos |
 | `grabacion:cancelar` | cliente | — → `{ ok }`. Solo quien la pidió, mientras se espera |
 | `grabacion:detener` | cliente | — → `{ ok }`. Cualquiera en la llamada |
-| `mensaje:nuevo` | servidor | `{ mensajeId, servidorId, canalId, autorUid, contenido, creadoMs }` |
+| `mensaje:nuevo` | servidor | `{ mensajeId, servidorId, canalId, autorUid, contenido, creadoMs, adjunto? }`; `adjunto` es `{ tipo: 'archivo', titulo, detalle }` (la ruta del archivo no sale del servidor) |
 | `mensaje:editado` | servidor | `{ mensajeId, servidorId, canalId, contenido, editadoMs }` |
 | `mensaje:borrado` | servidor | `{ mensajeId, servidorId, canalId }` |
 | `rtc:senal` | servidor | `{ de: uid, conexion, datos }` |
