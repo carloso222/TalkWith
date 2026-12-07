@@ -2,9 +2,41 @@
 
 Plataforma de comunidades con canales de texto y voz, subtítulos en vivo, transcripción con búsqueda y grabación con consentimiento.
 
-Es una app web tipo Discord: servidores con canales de texto y voz, llamadas de voz P2P con WebRTC, subtítulos en vivo generados en el navegador (Web Speech API), transcripciones con autor y hora que se pueden buscar, y grabación de la llamada (MediaRecorder) que solo empieza cuando **todas** las personas aceptan. El procesamiento de voz y la grabación ocurren en el cliente; no hay servidor de medios.
+| | |
+|---|---|
+| **Aplicación** | **https://talkwith-8a9l.onrender.com** |
+| Servidor de tiempo real (Socket.io) | https://talkwith-ju3p.onrender.com |
+| Repositorio | https://github.com/carloso222/TalkWith |
+| Documento del proyecto | [documentacion.pdf](documentacion.pdf) |
+| Presentación | [docs/presentacion.pdf](docs/presentacion.pdf) |
 
-**Entrega 5 — cierre del desarrollo.** Optimizaciones medidas, diseño responsivo a 375 px, accesibilidad, pruebas con cobertura y esta documentación.
+**Integrantes:** Diego Gómez ([DiegoGom05](https://github.com/DiegoGom05)) · Isaian Ayala ([Isaian000](https://github.com/Isaian000)) · Carlos Olmedo ([carloso222](https://github.com/carloso222))
+
+**Usuarios de prueba por rol.** Los roles son por servidor. Los tres usuarios son miembros del servidor de demostración **«Proyecto TalkWith»**, cada uno con su rol. Las contraseñas se entregan junto con la liga del repositorio y no se publican aquí.
+
+| Rol | Correo | Qué puede hacer |
+|---|---|---|
+| Propietario | `carlos.prueba1@gmail.com` | Todo: configuración del servidor, CRUD de canales, roles de los demás, invitaciones y eliminar el servidor |
+| Administrador | `carlos.prueba3@gmail.com` | Configuración y CRUD de canales; retira miembros, pero no cambia roles ni borra el servidor |
+| Miembro | `carlos.prueba2@gmail.com` | Chatea, adjunta archivos, entra a voz, graba con consentimiento y consulta el historial; en `/ajustes` ve la vista 403 |
+
+También se puede entrar con **Continuar con Google**: la cuenta nueva no tiene servidores hasta que crea uno o la invitan.
+
+### Resumen de las entregas
+
+| Tema | Dónde está |
+|---|---|
+| Cómo correr el proyecto | [Instalación](#instalación) y [Cómo correrlo](#cómo-correrlo): `npm install`, `npm run dev` y, en otra terminal, `cd server && npm run dev` |
+| Cómo correr las pruebas | [Pruebas](#pruebas): `npm test`, `npm run test:coverage`, `npm run test:reglas`, `cd server && npm test`, `npm run test:responsivo` y `npm run e2e` |
+| Variables de entorno | [Variables de entorno](#variables-de-entorno): `.env` (frontend, solo valores públicos), `.env.e2e` (pruebas) y `server/.env` (secretos del servidor) |
+| Roles y permisos | [Autenticación y permisos](#autenticación-y-permisos-entrega-3): propietario, admin y miembro por servidor, aplicados en las reglas de Firestore, los servicios y la interfaz |
+| Contrato de eventos | [server/README.md — Eventos de Socket.io](server/README.md#eventos-de-socketio): chat, salas de voz, señalización WebRTC, grabación, adjuntos, escritura y presencia |
+| Despliegue | [Despliegue en producción](#despliegue-en-producción) |
+| Problemas conocidos | [Problemas conocidos](#problemas-conocidos) |
+
+## Qué es
+
+Es una app web tipo Discord: servidores con canales de texto y voz, llamadas de voz P2P con WebRTC, subtítulos en vivo generados en el navegador (Web Speech API), transcripciones con autor y hora que se pueden buscar, archivos adjuntos en el chat y grabación de la llamada (MediaRecorder) que solo empieza cuando **todas** las personas aceptan. El procesamiento de voz y la grabación ocurren en el cliente; no hay servidor de medios.
 
 - Diseño: [Figma — TalkWith Mockups](https://www.figma.com/design/Qzs5kauHqUQsE5qQSLn60H/TalkWith-%E2%80%94-Mockups--Copy-?node-id=1-2) (pantallas 01–29)
 - Equipo: Diego Gómez, Isaian Ayala, Carlos Olmedo
@@ -15,7 +47,67 @@ Es una app web tipo Discord: servidores con canales de texto y voz, llamadas de 
 | Datos y sesión | Firebase Auth (Google y correo/contraseña) y Cloud Firestore |
 | Tiempo real | Escuchas de Firestore (`onSnapshot`) y servidor Node + Express + Socket.io (`server/`) |
 | Voz | WebRTC P2P en malla, con STUN y TURN opcional |
-| Audios grabados | Supabase Storage, bucket privado; la llave solo vive en `server/.env` |
+| Audios grabados y adjuntos | Supabase Storage, bucket privado; la llave solo vive en el servidor |
+| Hosting | Render: sitio estático (frontend) y servicio web Node (Socket.io) |
+
+## Despliegue en producción
+
+### Por qué Render
+
+- **Un solo lugar para las dos piezas.** El frontend es un sitio estático, pero el servidor de Socket.io necesita un proceso Node que corra todo el tiempo con WebSockets. Vercel, Netlify y Firebase Hosting solo sirven la parte estática (o funciones que se apagan), así que de todos modos el servidor tenía que ir a otro lado. En Render los dos servicios se configuran igual, con la misma integración de GitHub y el mismo panel de variables.
+- **HTTPS y CDN incluidos** en el sitio estático, sin costo y sin tarjeta.
+- **Despliegue desde `main` condicionado al CI**, con la integración de Git de Render (ver abajo), sin escribir un workflow aparte.
+- Desventaja conocida: en el plan gratis el servidor se duerme tras unos 15 minutos sin uso y tarda unos 50 s en despertar (ver [Problemas conocidos](#problemas-conocidos)). El sitio estático no se duerme.
+
+### Cómo está configurado
+
+| | Sitio estático (frontend) | Servicio web (servidor de Socket.io) |
+|---|---|---|
+| URL | https://talkwith-8a9l.onrender.com | https://talkwith-ju3p.onrender.com |
+| Rama | `main` | `main` |
+| Directorio raíz | (raíz del repo) | `server` |
+| Build | `npm ci && npm run build` | `npm ci` |
+| Publica / arranca | carpeta `dist` (build de producción de Vite, no el servidor de desarrollo) | `npm start` (`node src/index.js`) |
+| Auto-Deploy | **After CI Checks Pass** | **After CI Checks Pass** |
+
+**Rutas al recargar.** La app es una SPA con React Router, así que el sitio tiene una regla de reescritura en *Redirects/Rewrites*: origen `/*`, destino `/index.html`, acción **Rewrite**. Con ella, recargar o abrir una liga directa como `/login` o `/app/unirse/<código>` responde `index.html` con código 200 y React Router muestra la pantalla correcta. Los archivos que sí existen (`/assets/*.js`, `/robots.txt`) se sirven tal cual, porque Render solo aplica la regla cuando no hay archivo.
+
+**Despliegue automático.** Cada merge a `main` dispara el workflow de CI (`.github/workflows/ci.yml`): «Lint, build y pruebas», «Pruebas del servidor (Socket.io)» y «Pruebas de reglas (emulador)». Con *Auto-Deploy: After CI Checks Pass*, Render espera a que los tres terminen en verde y solo entonces despliega el commit; si alguno falla, producción se queda en la versión anterior.
+
+### Configuración por ambiente
+
+Nada de esto está en el código: en local sale de los archivos `.env` (que no se suben) y en producción de **Render → Environment** de cada servicio.
+
+| Servicio | Variables | ¿Secreta? |
+|---|---|---|
+| Sitio estático | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | No. Es la configuración web pública de Firebase; la seguridad la ponen las reglas de Firestore |
+| Sitio estático | `VITE_SOCKET_URL=https://talkwith-ju3p.onrender.com`, `VITE_USE_EMULATORS=false` | No |
+| Servidor | `CLIENT_URL=https://talkwith-8a9l.onrender.com`, `FIREBASE_PROJECT_ID` | No |
+| Servidor | `FIREBASE_SERVICE_ACCOUNT`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | **Sí.** Solo viven en el servidor; nunca en el frontend ni en el repo |
+
+Las `VITE_*` se incrustan en el bundle durante el build, así que todo lo que lleva ese prefijo es público: por eso el frontend solo tiene la configuración web de Firebase y la URL del servidor. Las llaves que dan acceso total (cuenta de servicio de Firebase y llave *secret* de Supabase) solo las tiene el servidor, que firma enlaces temporales para subir y descargar archivos.
+
+### Qué se configuró fuera del código
+
+| Dónde | Qué | Por qué |
+|---|---|---|
+| Firebase → Authentication → Settings → **Authorized domains** | Se agregó `talkwith-8a9l.onrender.com` | Sin él, `signInWithPopup` de Google falla con `auth/unauthorized-domain` en producción |
+| Firebase → Authentication → **Sign-in method** | Google y Correo/contraseña activados | Los dos métodos de inicio de sesión |
+| Servidor → `CLIENT_URL` (**CORS**) | `https://talkwith-8a9l.onrender.com` | Socket.io y Express solo aceptan conexiones de ese origen |
+| Render → sitio estático → **Redirects/Rewrites** | `/*` → `/index.html` (Rewrite) | Rutas de la SPA al recargar |
+| Render → ambos servicios → **Auto-Deploy** | After CI Checks Pass | Solo se despliega si pasa el CI |
+| Supabase → Storage | Bucket privado `grabaciones` (audios y carpeta `adjuntos/`) | Los archivos solo se leen con enlaces firmados que da el servidor a quien tiene permiso |
+
+Firestore no necesita CORS ni dominios: el SDK habla directo con Google y las reglas validan el token.
+
+### Verificación en producción
+
+Las e2e corren contra la URL pública poniendo `E2E_BASE_URL=https://talkwith-8a9l.onrender.com` en `.env.e2e`:
+
+```bash
+npx playwright test sesion crud-canales   # mínimo pedido
+npm run e2e                               # todos los flujos
+```
 
 ## Instalación
 
@@ -83,15 +175,7 @@ Ningún archivo `.env` se sube al repo (están en `.gitignore`). Hay plantillas 
 
 ## Usuarios de prueba
 
-Las contraseñas reales no se publican; cada integrante las tiene en su `.env.e2e`.
-
-| Rol | Correo de ejemplo | Para qué |
-|---|---|---|
-| Propietario | `propietario@ejemplo.com` | Crea servidores, canales e invitaciones; ve la configuración |
-| Administrador | `admin@ejemplo.com` | Gestiona canales y miembros, pero no asigna admins ni borra el servidor |
-| Miembro | `miembro@ejemplo.com` | Chatea, entra a voz y consulta el historial; ve la vista 403 en `/ajustes` |
-
-Las e2e solo necesitan el propietario y el miembro.
+Están al inicio de este README. Las e2e usan el propietario y el miembro: sus correos y contraseñas van en `.env.e2e` (`E2E_PROPIETARIO_*` y `E2E_MIEMBRO_*`), que no se sube al repo.
 
 ## Pruebas
 
@@ -187,6 +271,7 @@ Qué subió los puntajes: contraste de los tokens `primary` y `recording` (AA), 
 
 ## Problemas conocidos
 
+- **El servidor de Render se duerme.** En el plan gratis, tras unos 15 minutos sin uso el servidor de Socket.io se apaga y la primera conexión tarda unos 50 s en despertarlo. Mientras tanto la app carga y el login funciona (es Firebase), pero el chat, la voz y los adjuntos esperan al servidor. Antes de una demo hay que abrir la app unos minutos antes.
 - **Supabase gratis se pausa tras 7 días sin uso.** Si nadie usa el proyecto en una semana, las grabaciones no suben ni se reproducen hasta reactivarlo en el panel de Supabase.
 - **Los subtítulos solo funcionan en Chrome y Edge.** Firefox y Safari no tienen la Web Speech API de reconocimiento; la llamada funciona, pero sin subtítulos.
 - **WebRTC P2P recomendado hasta 6 personas.** Cada par abre su propia conexión (malla); con más gente sube mucho el consumo de red y CPU.
