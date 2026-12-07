@@ -17,7 +17,7 @@ Plataforma de comunidades con canales de texto y voz, subtítulos en vivo, trans
 | Rol | Correo | Qué puede hacer |
 |---|---|---|
 | Propietario | `carlos.prueba1@gmail.com` | Todo: configuración del servidor, CRUD de canales, roles de los demás, invitaciones y eliminar el servidor |
-| Administrador | `ADMIN_CORREO_PENDIENTE` | Configuración y CRUD de canales; retira miembros, pero no cambia roles ni borra el servidor |
+| Administrador | `carlos.prueba3@gmail.com` | Configuración y CRUD de canales; retira miembros, pero no cambia roles ni borra el servidor |
 | Miembro | `carlos.prueba2@gmail.com` | Chatea, adjunta archivos, entra a voz, graba con consentimiento y consulta el historial; en `/ajustes` ve la vista 403 |
 
 También se puede entrar con **Continuar con Google**: la cuenta nueva no tiene servidores hasta que crea uno o la invitan.
